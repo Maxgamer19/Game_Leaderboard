@@ -16,7 +16,8 @@
     "lint": "biome lint .",
     "check": "biome check .",
     "test": "vitest run",
-    "test:smoke": "vitest run test/smoke"
+    "test:smoke": "vitest run test/smoke",
+    "check:boundaries": "node scripts/check-boundaries.ts"
   },
   "dependencies": {
     "fastify": "^5.4.0"
