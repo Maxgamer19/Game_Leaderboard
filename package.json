@@ -12,19 +12,24 @@
     "start": "node dist/server.js",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "format": "biome format --write .",
+    "format": "biome check --write .",
     "lint": "biome lint .",
     "check": "biome check .",
     "test": "vitest run",
     "test:smoke": "vitest run test/smoke",
-    "check:boundaries": "node scripts/check-boundaries.ts"
+    "check:boundaries": "node scripts/check-boundaries.ts",
+    "verify": "npm run check && npm run typecheck && npm run check:boundaries && npm run build && npm run test:smoke",
+    "prepare": "husky"
   },
   "dependencies": {
     "fastify": "^5.4.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.1.0",
+    "@commitlint/cli": "^19.8.0",
+    "@commitlint/config-conventional": "^19.8.0",
     "@types/node": "^24.0.0",
+    "husky": "^9.1.0",
     "typescript": "^7.0.0",
     "vitest": "^3.2.0"
   }
