@@ -14,7 +14,9 @@
     "typecheck": "tsc --noEmit",
     "format": "biome format --write .",
     "lint": "biome lint .",
-    "check": "biome check ."
+    "check": "biome check .",
+    "test": "vitest run",
+    "test:smoke": "vitest run test/smoke"
   },
   "dependencies": {
     "fastify": "^5.4.0"
@@ -22,6 +24,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.1.0",
     "@types/node": "^24.0.0",
-    "typescript": "^7.0.0"
+    "typescript": "^7.0.0",
+    "vitest": "^3.2.0"
   }
 }
