@@ -1,0 +1,4 @@
+# Швидкі перевірки: формат + лінт staged-файлів, типи, межі модулів
+npx biome check --staged --no-errors-on-unmatched --error-on-warnings
+npm run typecheck
+npm run check:boundaries

@@ -1,0 +1,6 @@
+$ npm run check:boundaries   # нове правило 5, код до рефакторингу (коміт 5d55f36)
+✗ Порушення меж модулів (3):
+  src/modules/leaderboard/index.ts — контракт модуля залежить від HTTP-фреймворку: src/modules/leaderboard/index.ts → src/modules/leaderboard/routes.ts → 'fastify'
+  src/modules/players/index.ts — контракт модуля залежить від HTTP-фреймворку: src/modules/players/index.ts → src/modules/players/routes.ts → 'fastify'
+  src/modules/scores/index.ts — контракт модуля залежить від HTTP-фреймворку: src/modules/scores/index.ts → src/modules/players/index.ts → src/modules/players/routes.ts → 'fastify'
+(exit 1)

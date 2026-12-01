@@ -1,0 +1,16 @@
+# Аудит №3: встановлення без dev-залежностей (як у Docker-образі, завдання 4)
+
+## До: "prepare": "husky"
+$ npm ci --omit=dev
+npm error command failed
+npm error command sh -c husky
+(exit 127 — husky не встановлено, prepare падає)
+
+## Після: "prepare": "husky || true"
+$ npm ci --omit=dev
+found 0 vulnerabilities
+(exit 0)
+
+$ npm install        # звичайна розробка: хуки вмикаються як і раніше
+$ git config core.hooksPath
+.husky/_
