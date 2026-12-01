@@ -3,9 +3,11 @@
  *
  * Правила:
  *  1. Кожна тека src/modules/* описана в MODULE_DEPS (і навпаки) — структура = spec.
- *  2. Чужий модуль імпортується лише через його index.ts.
+ *  2. Інший модуль імпортує лише чужий index.ts.
  *  3. Модуль імпортує лише модулі, дозволені графом MODULE_DEPS (циклів у графі немає).
  *  4. src/shared/ не імпортує модулі; app.ts/server.ts (точку складання) не імпортує ніхто.
+ *  5. index.ts модуля — доменний контракт: ні прямо, ні транзитивно не залежить від fastify.
+ *  6. http.ts модуля (HTTP-маршрути) імпортує лише точка складання (app.ts).
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -25,6 +27,14 @@ type Location =
   | { readonly kind: 'root' }
   | { readonly kind: 'outside' };
 
+interface ImportRef {
+  readonly specifier: string;
+  readonly line: number;
+  /** Абсолютний шлях для відносних імпортів, `null` для пакетів. */
+  readonly target: string | null;
+}
+
+const HTTP_FRAMEWORK_RE = /^(?:fastify|@fastify\/)/;
 const IMPORT_RE =
   /(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)|import\s*['"]([^'"]+)['"]/g;
 
@@ -39,9 +49,47 @@ function locate(srcDir: string, absPath: string): Location {
   return { kind: 'root' };
 }
 
+function parseImports(file: string): ImportRef[] {
+  const source = readFileSync(file, 'utf8');
+  const refs: ImportRef[] = [];
+  for (const match of source.matchAll(IMPORT_RE)) {
+    const specifier = match[1] ?? match[2] ?? match[3];
+    if (specifier === undefined) continue;
+    refs.push({
+      specifier,
+      line: source.slice(0, match.index).split('\n').length,
+      target: specifier.startsWith('.') ? resolve(dirname(file), specifier) : null,
+    });
+  }
+  return refs;
+}
+
+/** Ланцюжок імпортів від `start` до HTTP-фреймворку або `null`. */
+function findHttpDependency(
+  start: string,
+  graph: ReadonlyMap<string, readonly ImportRef[]>,
+): string[] | null {
+  const visited = new Set<string>();
+  const walk = (file: string, path: string[]): string[] | null => {
+    if (visited.has(file)) return null;
+    visited.add(file);
+    for (const ref of graph.get(file) ?? []) {
+      if (ref.target === null) {
+        if (HTTP_FRAMEWORK_RE.test(ref.specifier)) return [...path, `'${ref.specifier}'`];
+      } else {
+        const found = walk(ref.target, [...path, ref.target]);
+        if (found !== null) return found;
+      }
+    }
+    return null;
+  };
+  return walk(start, [start]);
+}
+
 export function checkBoundaries(srcDir: string): string[] {
   const violations: string[] = [];
   const modulesDir = join(srcDir, 'modules');
+  const show = (file: string): string => relative(dirname(srcDir), file);
 
   const actualModules = existsSync(modulesDir)
     ? readdirSync(modulesDir, { withFileTypes: true })
@@ -60,32 +108,31 @@ export function checkBoundaries(srcDir: string): string[] {
   const files = readdirSync(srcDir, { recursive: true, encoding: 'utf8' })
     .filter((file) => file.endsWith('.ts'))
     .map((file) => join(srcDir, file));
+  const graph = new Map(files.map((file) => [file, parseImports(file)] as const));
 
-  for (const file of files) {
+  for (const [file, refs] of graph) {
     const from = locate(srcDir, file);
-    const source = readFileSync(file, 'utf8');
-    for (const match of source.matchAll(IMPORT_RE)) {
-      const specifier = match[1] ?? match[2] ?? match[3];
-      if (specifier === undefined || !specifier.startsWith('.')) continue;
-
-      const line = source.slice(0, match.index).split('\n').length;
-      const where = `${relative(dirname(srcDir), file)}:${line}`;
-      const to = locate(srcDir, resolve(dirname(file), specifier));
+    for (const ref of refs) {
+      if (ref.target === null) continue;
+      const where = `${show(file)}:${ref.line}`;
+      const to = locate(srcDir, ref.target);
 
       if (to.kind === 'outside') {
-        violations.push(`${where} — імпорт за межі src/: '${specifier}'`);
+        violations.push(`${where} — імпорт за межі src/: '${ref.specifier}'`);
       } else if (to.kind === 'root' && from.kind !== 'root') {
         violations.push(`${where} — точку складання (app.ts/server.ts) не імпортує ніхто`);
       } else if (to.kind === 'module') {
         if (from.kind === 'shared') {
-          violations.push(`${where} — shared/ не імпортує модулі ('${specifier}')`);
+          violations.push(`${where} — shared/ не імпортує модулі ('${ref.specifier}')`);
           continue;
         }
-        const sameModule = from.kind === 'module' && from.name === to.name;
-        if (sameModule) continue;
-        if (to.rest !== 'index.ts') {
+        if (from.kind === 'module' && from.name === to.name) continue;
+
+        if (to.rest === 'http.ts' && from.kind !== 'root') {
+          violations.push(`${where} — http.ts модуля ${to.name} імпортує лише app.ts`);
+        } else if (to.rest !== 'index.ts' && to.rest !== 'http.ts') {
           violations.push(
-            `${where} — модуль ${to.name} імпортується лише через index.ts ('${specifier}')`,
+            `${where} — модуль ${to.name} імпортується лише через index.ts ('${ref.specifier}')`,
           );
         }
         if (from.kind === 'module' && !(MODULE_DEPS[from.name] ?? []).includes(to.name)) {
@@ -94,6 +141,17 @@ export function checkBoundaries(srcDir: string): string[] {
       }
     }
   }
+
+  for (const name of actualModules) {
+    const index = join(modulesDir, name, 'index.ts');
+    if (!graph.has(index)) continue;
+    const chain = findHttpDependency(index, graph);
+    if (chain !== null) {
+      const path = chain.map((step) => (step.startsWith("'") ? step : show(step))).join(' → ');
+      violations.push(`${show(index)} — контракт модуля залежить від HTTP-фреймворку: ${path}`);
+    }
+  }
+
   return violations;
 }
 

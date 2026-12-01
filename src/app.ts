@@ -1,7 +1,7 @@
 import Fastify, { type FastifyInstance } from 'fastify';
-import { leaderboardRoutes } from './modules/leaderboard/index.ts';
-import { playersRoutes } from './modules/players/index.ts';
-import { scoresRoutes } from './modules/scores/index.ts';
+import { leaderboardRoutes } from './modules/leaderboard/http.ts';
+import { playersRoutes } from './modules/players/http.ts';
+import { scoresRoutes } from './modules/scores/http.ts';
 import type { Config } from './shared/config.ts';
 import { registerErrorHandler } from './shared/http/error-handler.ts';
 import { healthRoutes } from './shared/http/health.ts';

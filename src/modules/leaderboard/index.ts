@@ -14,5 +14,3 @@ export interface LeaderboardView {
   /** Місце гравця, якщо запит із валідним ключем і гравця немає в топ-10. */
   readonly me: { readonly rank: number; readonly totalScore: number } | null;
 }
-
-export { leaderboardRoutes } from './routes.ts';

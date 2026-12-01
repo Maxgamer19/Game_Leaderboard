@@ -18,5 +18,3 @@ export interface RecordActionResult {
   /** `false`, якщо eventId уже оброблено (повтор запиту). */
   readonly created: boolean;
 }
-
-export { scoresRoutes } from './routes.ts';
