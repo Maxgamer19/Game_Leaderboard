@@ -49,10 +49,12 @@ export function checkBoundaries(srcDir: string): string[] {
         .map((entry) => entry.name)
     : [];
   for (const name of actualModules) {
-    if (!(name in MODULE_DEPS)) violations.push(`src/modules/${name} — модуль не описаний у spec §2`);
+    if (!(name in MODULE_DEPS))
+      violations.push(`src/modules/${name} — модуль не описаний у spec §2`);
   }
   for (const name of Object.keys(MODULE_DEPS)) {
-    if (!actualModules.includes(name)) violations.push(`src/modules/${name} — модуль зі spec §2 відсутній`);
+    if (!actualModules.includes(name))
+      violations.push(`src/modules/${name} — модуль зі spec §2 відсутній`);
   }
 
   const files = readdirSync(srcDir, { recursive: true, encoding: 'utf8' })
@@ -82,7 +84,9 @@ export function checkBoundaries(srcDir: string): string[] {
         const sameModule = from.kind === 'module' && from.name === to.name;
         if (sameModule) continue;
         if (to.rest !== 'index.ts') {
-          violations.push(`${where} — модуль ${to.name} імпортується лише через index.ts ('${specifier}')`);
+          violations.push(
+            `${where} — модуль ${to.name} імпортується лише через index.ts ('${specifier}')`,
+          );
         }
         if (from.kind === 'module' && !(MODULE_DEPS[from.name] ?? []).includes(to.name)) {
           violations.push(`${where} — залежність ${from.name} → ${to.name} не дозволена spec §2`);
@@ -93,7 +97,8 @@ export function checkBoundaries(srcDir: string): string[] {
   return violations;
 }
 
-const isEntryPoint = process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isEntryPoint =
+  process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isEntryPoint) {
   const srcDir = resolve(import.meta.dirname, '..', 'src');
