@@ -27,3 +27,4 @@
 |---|---|---|
 | `biome check`: 18 помилок | Biome 2.6 почав форматувати Markdown; поле `recommended` застаріле | `86ff30b`: `biome migrate`, Markdown виключено (ADR 0003); `165cf90`: формат скрипта |
 | `npm audit`: 2 critical, 1 moderate | вразливі `tinypool`, `@vitest/mocker` у Vitest 3 | `059e9e6`: Vitest 5, commitlint 21, `package-lock.json` → 0 вразливостей |
+| Демо хуків знято на Node 22 при вимозі spec Node 24 (моє рев'ю, `ai/task1/05-node-version-review.md`) | вимогу `engines` нічого не застосовувало | `9ba4c89`: `engine-strict=true`; демо перезапущено на Node 24 |
