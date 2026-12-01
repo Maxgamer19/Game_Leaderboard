@@ -15,7 +15,7 @@ git config user.email "$(git -C "$REPO" config user.email || echo demo@example.c
 echo "# Демо git-хуків — коміт $(git rev-parse --short HEAD), $(date -u +%Y-%m-%dT%H:%MZ), node $(node -v)"
 echo
 echo "\$ npm ci   # чистий клон: prepare → husky вмикає хуки"
-npm ci --silent >/dev/null 2>&1 || { echo "npm ci failed"; exit 1; }
+npm ci --silent >/dev/null 2>&1 || { echo "npm ci failed — потрібна Node $(cat .nvmrc) (engine-strict), зараз $(node -v)"; exit 1; }
 echo "core.hooksPath = $(git config core.hooksPath)"
 
 run() { # run "<назва>" "<команда>"
