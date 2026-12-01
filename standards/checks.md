@@ -15,8 +15,5 @@
 Усі перевірки разом: `npm run verify`. Автовиправлення формату й імпортів: `npm run format`.
 
 ## Як показати, що хук блокує
-1. `npm install` (вмикає хуки через `prepare`).
-2. Брудний коміт: зіпсувати форматування або додати `let x: any = 1` у будь-який файл `src/` → `git add` → `git commit -m "feat: test"` → коміт відхилено (перевірки 1–3).
-3. Порушення меж: у `src/modules/players/routes.ts` імпортувати `../scores/routes.ts` → коміт відхилено (перевірка 4).
-4. Повідомлення: `git commit -m "fixed stuff"` → відхилено commitlint (перевірка 5).
-5. Вивід команд зберегти як доказ (DEFENSE-task1.md).
+
+`npm run demo:hooks` — відтворюване демо (`scripts/demo-hooks.sh`): у тимчасовому клоні робить `npm ci` і пробує 4 брудні коміти (Biome, tsc, межі модулів, commitlint), 1 чистий (контроль) і push зі зламаним smoke-тестом. Ваш репозиторій не змінюється. Збережений прогін: [`docs/evidence/hook-demo.txt`](../docs/evidence/hook-demo.txt).

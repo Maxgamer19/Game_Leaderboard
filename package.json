@@ -19,7 +19,8 @@
     "test:smoke": "vitest run test/smoke",
     "check:boundaries": "node scripts/check-boundaries.ts",
     "verify": "npm run check && npm run typecheck && npm run check:boundaries && npm run build && npm run test:smoke",
-    "prepare": "husky || true"
+    "prepare": "husky || true",
+    "demo:hooks": "bash scripts/demo-hooks.sh"
   },
   "dependencies": {
     "fastify": "^5.4.0"

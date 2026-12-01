@@ -33,6 +33,7 @@ npm run verify     # усі перевірки: формат, лінт, типи
 | `npm run check:boundaries` | межі модулів відповідають spec §2 |
 | `npm run build` | збірка в `dist/` |
 | `npm run test:smoke` | smoke-тест запущеного сервера |
+| `npm run demo:hooks` | демо: хуки блокують брудні коміти й push ([вивід](docs/evidence/hook-demo.txt)) |
 
 Git-хуки: `pre-commit` (формат, лінт, типи, межі), `commit-msg` (Conventional Commits), `pre-push` (збірка, smoke). Деталі — [standards/checks.md](standards/checks.md).
 
