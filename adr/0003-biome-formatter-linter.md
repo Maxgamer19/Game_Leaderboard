@@ -17,11 +17,12 @@
 2. ESLint + Prettier
 
 ## Decision Outcome
-Обрано **Biome** (`biome.json`, набір `recommended` + `noExplicitAny`, `useImportType`, `useNodejsImportProtocol` як помилки).
+Обрано **Biome** (`biome.json`, `preset: recommended` + `noExplicitAny`, `useImportType`, `useNodejsImportProtocol` як помилки). Область — код і JSON; Markdown виключено (`files.includes`).
 
 ### Consequences
 - Добре: `biome check` одночасно перевіряє формат, лінт і порядок імпортів; `--staged` замінює `lint-staged`.
 - Погано: у Biome немає правил з урахуванням типів TS (напр. забутий `await` — `no-floating-promises` з typescript-eslint). Частково компенсує `tsc --noEmit` (strict); якщо таких багів стане багато — переглянути рішення.
+- Погано: Markdown не форматується: з версії 2.6 Biome уміє, але документи — проза, а `ai/` містить дослівні цитати, які форматтер не має змінювати.
 - Погано: Biome не перевіряє межі модулів за нашою схемою — для цього окрема перевірка (ADR 0006).
 
 ## Pros and Cons of the Options
