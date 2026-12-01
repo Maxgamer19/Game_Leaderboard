@@ -1,4 +1,4 @@
-# Демо git-хуків — коміт 3afa2bb, 2026-12-01T20:36Z, node v22.23.5
+# Демо git-хуків — коміт 9ba4c89, 2026-12-01T20:43Z, node v24.22.3
 
 $ npm ci   # чистий клон: prepare → husky вмикає хуки
 core.hooksPath = .husky/_
@@ -37,7 +37,7 @@ husky - pre-commit script failed (code 1)
 
 ## 2. pre-commit: помилка типів → tsc
 $ printf "export const demoPort: number = 'not a number';\n" >> src/shared/config.ts && git add -A && git commit -m 'feat: demo type error'
-Checked 1 file in 5ms. No fixes applied.
+Checked 1 file in 4ms. No fixes applied.
 > game-leaderboard@0.1.0 typecheck
 > tsc --noEmit
 src/shared/config.ts(18,14): error TS2322: Type 'string' is not assignable to type 'number'.
@@ -81,7 +81,7 @@ Checked 0 files in 2ms. No fixes applied.
 > game-leaderboard@0.1.0 check:boundaries
 > node scripts/check-boundaries.ts
 ✓ Межі модулів відповідають spec §2
-[task1 3c51e41] docs: demo clean commit
+[task1 da1394e] docs: demo clean commit
  1 file changed, 2 insertions(+)
 → exit 0 (пропущено)
 
@@ -91,10 +91,10 @@ $ git push demo HEAD:main   # (змінено /health: status 'ok' → 'down')
 > tsc -p tsconfig.build.json
 > game-leaderboard@0.1.0 test:smoke
 > vitest run test/smoke
- RUN  v5.1.2 /tmp/tmp.xsXj5EqStc/repo
- ❯ test/smoke/app.smoke.test.ts (4 tests | 1 failed) 67ms
+ RUN  v5.1.2 /tmp/tmp.bOtspQjZzA/repo
+ ❯ test/smoke/app.smoke.test.ts (4 tests | 1 failed) 72ms
    ❯ smoke (4)
-     × GET /health → 200 {status: "ok"} 39ms
+     × GET /health → 200 {status: "ok"} 45ms
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
  FAIL  test/smoke/app.smoke.test.ts > smoke > GET /health → 200 {status: "ok"}
 AssertionError: expected { status: 'down' } to deeply equal { status: 'ok' }
@@ -114,9 +114,9 @@ AssertionError: expected { status: 'down' } to deeply equal { status: 'ok' }
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
  Test Files  1 failed (1)
       Tests  1 failed | 3 passed (4)
-   Start at  22:37:13
-   Duration  400ms (import 44%, transform 31%, tests 24%, worker 1%)
+   Start at  22:43:37
+   Duration  403ms (import 47%, tests 26%, transform 26%, worker 1%)
 husky - pre-push script failed (code 1)
-error: failed to push some refs to '/tmp/tmp.xsXj5EqStc/remote.git'
+error: failed to push some refs to '/tmp/tmp.bOtspQjZzA/remote.git'
 → exit 1 (ЗАБЛОКОВАНО)
 гілок у віддаленому репозиторії: 0
