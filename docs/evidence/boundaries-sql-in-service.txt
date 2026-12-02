@@ -1,0 +1,6 @@
+$ # навмисне порушення: SQL у сервісі scores (тимчасова правка, відкочена)
+$ npm run check:boundaries
+✗ Порушення меж модулів (2):
+  src/modules/leaderboard/http.ts:11 — SQL лише в *.pg.ts (імпорт 'postgres')
+  src/modules/scores/service.ts:42 — SQL лише в *.pg.ts (імпорт '../../shared/db/index.ts')
+exit=1
