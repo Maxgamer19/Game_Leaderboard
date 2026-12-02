@@ -1,105 +1,78 @@
 # spec — Game_Leaderboard
 
-> Оформлено AI з мого опису наміру та відповідей на уточнювальні питання (`ai/task1/`, `ai/task2/`). Рішення — мої.
+> Оформлено AI з мого опису наміру та відповідей на уточнювальні питання (`ai/task1/`, `ai/task2/`). Рішення — мої. Завдання 1 закрито: [DEFENSE-task1.md](DEFENSE-task1.md).
 
 ## 1. Намір
-Глобальна таблиця лідерів для гри в стилі Backrooms. Гра надсилає на сервер **дії гравця** (тип + id), сервер сам переводить їх в очки за довідниками й показує **топ-10** та **місце гравця**, якщо він не в топ-10. Стек: Node 24 LTS, TypeScript (strict), Fastify, PostgreSQL 17 (Docker, порт 55432), драйвер postgres.js, сирий SQL через tagged templates (без ORM).
+Глобальна таблиця лідерів для гри в стилі Backrooms. Гра надсилає **дії гравця** (тип + id), сервер переводить їх в очки за довідниками й показує **топ-10** та **місце гравця**, якщо він не в топ-10. Стек: Node 24, TypeScript strict, Fastify, PostgreSQL 17 (Docker, `localhost:55432`), postgres.js + SQL tagged templates без ORM ([adr/0007](adr/0007-postgres-driver-without-orm.md)).
 
-**Поза обсягом (зараз):** анти-чит, адмін-функції, ліміти запитів, сезони/скидання очок, відновлення втраченого ключа, фронтенд (завдання 5), down-міграції.
+**Поза обсягом:** анти-чит, адмінка, ліміти запитів, сезони, відновлення ключа, down-міграції, фронтенд (завдання 5).
 
-## 2. Модулі та взаємодія
-| Модуль | Відповідальність | Таблиці (пише) | Залежить від |
+## 2. Модулі та межі
+| Модуль | Відповідальність | Пише | Залежить від |
 |---|---|---|---|
-| `players` | реєстрація за ніком, автентифікація ключем → поточний гравець | `players` | — |
-| `catalog` | довідники монстрів і рівнів, очки за дію | `monsters`, `levels` (лише seed) | — |
-| `scores` | прийом дії, нарахування очок, ідемпотентність за `eventId` | `score_events`, `player_scores` | `catalog`, `players` (auth) |
-| `leaderboard` | публічний топ-10; місце гравця — лише з його ключем | — (лише читає `player_scores`, `players`) | `players` (auth) |
-| `shared/` | конфіг, контекст запиту (ALS), пул БД, міграції, логер, HTTP-застосунок, глобальний обробник помилок | `schema_migrations` | — |
+| `players` | реєстрація, автентифікація ключем | `players` | — |
+| `catalog` | довідники монстрів/рівнів, очки за дію | `monsters`, `levels` (seed) | — |
+| `scores` | прийом дії, нарахування, ідемпотентність | `score_events`, `player_scores` | `catalog`, `players` |
+| `leaderboard` | публічний топ-10, місце гравця | — (читає `players`, `player_scores`) | `players` |
+| `shared/` | конфіг, контекст (ALS), БД, міграції, логер, обробник помилок | `schema_migrations` | — |
 
-Правила меж: публічний API модуля — `index.ts`, лише доменний контракт, **без імпорту `fastify`**; маршрути — у `http.ts`, його імпортує лише `app.ts`; інші модулі імпортують лише чужий `index.ts`; у таблицю пише тільки модуль-власник; чужі таблиці дозволено лише **читати** і лише `leaderboard` (`player_scores`, `players`); `shared/` не імпортує модулі; циклів немає.
+- Публічний API модуля — `index.ts` (без `fastify`); маршрути — `http.ts`, імпортує лише `app.ts`; чужі таблиці лише читає лише `leaderboard`; `shared/` не імпортує модулі; циклів немає.
+- Шари: `http.ts` (HTTP) → `service.ts` (бізнес-операції, доступ) → `repo.ts` (інтерфейс) → `repo.memory.ts` | `repo.pg.ts`. SQL і транзакції — **лише** в `*.pg.ts` і `src/shared/db/`. Доменні типи — в `index.ts`, типи рядків БД — лише в `repo.pg.ts`.
+- Контекст запиту `{bpId, log, sql, player?}` — AsyncLocalStorage, без протягування параметрів ([adr/0008](adr/0008-request-context-async-local-storage.md)).
 
-**Шари всередині модуля:** `http.ts` (HTTP: схема запиту, коди) → `service.ts` (бізнес-операції, доступ) → `repo.ts` (інтерфейс) з реалізаціями `repo.memory.ts` і `repo.pg.ts`. SQL і транзакції — **лише** в `*.pg.ts` та `src/shared/db/`. **Моделі:** доменні типи — у `index.ts` модуля; типи рядків БД — лише всередині `repo.pg.ts`.
-
-## 3. Дані (ER)
+## 3. Дані
 ```mermaid
 erDiagram
   players ||--o| player_scores : has
   players ||--o{ score_events : makes
-  monsters |o--o{ score_events : "monster_killed"
-  levels   |o--o{ score_events : "level_escaped"
+  monsters |o--o{ score_events : kills
+  levels |o--o{ score_events : escapes
   players {
     uuid id PK "UUIDv7"
-    text nickname "як введено"
-    text nickname_norm UK "lower-case"
-    text api_key_hash UK "SHA-256 hex"
-    timestamptz created_at
+    text nickname_norm UK
+    text api_key_hash UK
   }
   monsters {
-    int id PK "може бути < 0"
-    text name
+    int id PK
     smallint points "1..10"
   }
   levels {
-    int id PK "може бути < 0"
-    text name
+    int id PK
     smallint points "10..100"
   }
   score_events {
-    uuid id PK "UUIDv7"
     uuid player_id FK
-    uuid event_id "UK(player_id, event_id)"
-    text type "monster_killed | level_escaped"
-    int monster_id FK "nullable"
-    int level_id FK "nullable"
+    uuid event_id "UK(player_id,event_id)"
+    text type
     smallint points "знімок"
-    timestamptz created_at
   }
   player_scores {
-    uuid player_id PK, FK
+    uuid player_id PK
     bigint total_score
     timestamptz last_scored_at
   }
 ```
-- `score_events`: заповнено рівно одне з `monster_id`/`level_id` відповідно до `type` (CHECK); `points` — знімок (зміна довідника не переписує історію).
-- `player_scores` — агрегат для рейтингу; рядок з'являється з **першою подією** (upsert модулем `scores`); очки лише зростають.
-- Нік: 3..20 символів, лише літери латиниці, кириллиці (U+0400–U+04FF) і цифри; `Max` = `max` (унікальність за `nickname_norm = toLowerCase()` у застосунку).
-- Seed довідників: рівні `level 0..4` → 10, 10, 30, 50, 20; сутності `entity0..4` → 3, 5, 5, 7, 10; `id` = номер.
+- Нік 3..20: літери латиниці, кирилиці (U+0400–U+04FF), цифри; `Max` = `max` (`nickname_norm = toLowerCase()` у застосунку).
+- Ключ генерує **гра** (32 байти, base64url, 43 символи), у БД — лише SHA-256 ([adr/0010](adr/0010-client-generated-api-key.md)).
+- `score_events`: рівно одне з `monster_id`/`level_id` за `type` (CHECK); `points` — знімок. `player_scores` створює `scores` з першою подією; очки лише зростають.
+- `id` довідників — номер, може бути < 0. Seed: `level 0..4` → 10, 10, 30, 50, 20; `entity0..4` → 3, 5, 5, 7, 10. Повна схема — `migrations/schema/`.
 
-## 4. Сценарії, запити, помилки
-Тіла помилок: `{error: {code, message}}`. Невалідне тіло/заголовки → `400`. БД недоступна після ретраїв або `statement_timeout` → `503 DB_UNAVAILABLE`.
-1. **Реєстрація** `POST /players {nickname, apiKey}` — **ключ генерує гра** (32 випадкові байти, base64url, 43 символи) до запиту; сервер зберігає лише SHA-256.
-   `INSERT INTO players … ON CONFLICT (nickname_norm) DO NOTHING RETURNING id` → `201 {playerId, nickname}`. Конфлікт: `SELECT` за `nickname_norm`; хеш ключа збігся (повтор) → `200` з тим самим `playerId`; інакше → `409 NICKNAME_TAKEN`.
-2. **Дія гравця** `POST /events` (`Authorization: Bearer <apiKey>`) `{eventId: uuid, type, monsterId | levelId: int}` → auth (`SELECT … WHERE api_key_hash = $1`) → очки з `catalog` (`SELECT points …`) → **одна транзакція** в `scores`: `INSERT score_events … ON CONFLICT (player_id, event_id) DO NOTHING RETURNING id`; якщо вставлено → `INSERT player_scores … ON CONFLICT (player_id) DO UPDATE SET total_score = total_score + points, last_scored_at = now() RETURNING total_score` → `201 {points, totalScore}`.
-   - повтор `eventId` з тим самим тілом → `200 {points (зі знімка), totalScore (поточний)}`, очки вдруге не нараховуються; з іншим тілом → `409 EVENT_CONFLICT`;
-   - невідомий монстр/рівень → `422 UNKNOWN_TARGET`; немає/невірний ключ → `401`;
-   - втеча з рівня, з якого гравець уже тікав, нараховується знову.
-3. **Таблиця** `GET /leaderboard` — публічний → `{top: [{rank, nickname, totalScore}×≤10], me: {rank, totalScore} | null}`. Рівно **2 запити**: топ-10 (`players LEFT JOIN player_scores`, одним запитом з ніками — без N+1) і, якщо є ключ і гравця немає в топі, `rank = 1 + count(*)` тих, хто вище. Порядок: `total_score DESC, last_scored_at ASC`; гравці з 0 очками — після всіх, за `created_at ASC`. Невалідний ключ → `401`.
-4. `GET /health` → `200`.
+## 4. Сценарії
+| Вхід | Дані (ключовий SQL) | Відповідь · помилки |
+|---|---|---|
+| `POST /players {nickname, apiKey}` | `INSERT players … ON CONFLICT (nickname_norm) DO NOTHING`; конфлікт → `SELECT` хешу | `201 {playerId, nickname}`; той самий ключ → `200` (повтор); інший → `409 NICKNAME_TAKEN` |
+| `POST /events` + `Bearer` `{eventId: uuid, type, monsterId \| levelId: int}` | auth за хешем; очки з `catalog`; **1 транзакція**: `INSERT score_events … ON CONFLICT DO NOTHING` → якщо вставлено, upsert `player_scores` (`+= points`) | `201 {points, totalScore}`; повтор → `200` (знімок `points`, поточний `totalScore`); інше тіло → `409 EVENT_CONFLICT`; `422 UNKNOWN_TARGET`; `401`. Повторна втеча з рівня нараховується |
+| `GET /leaderboard` (+ опц. `Bearer`) | рівно 2 запити: топ-10 `players LEFT JOIN player_scores` з ніками (без N+1); `rank = 1 + count(*)` вищих | `{top: [{rank, nickname, totalScore}], me \| null}`; `me` — лише з ключем і поза топом; невалідний ключ → `401` |
+| `GET /health` | — | `200` |
 
-## 5. Критерії прийняття (завдання 1) — виконано
-- [x] Структура `src/modules/{players,catalog,scores,leaderboard}` + `src/shared/` відповідає §2; межі перевіряються.
-- [x] npm, TS strict, Biome, Vitest, husky, commitlint — обґрунтовані в `adr/`.
-- [x] Хуки блокують брудний коміт/push (показано); `npm ci --omit=dev` не падає.
-- [x] `standards/`, аудит `docs/audit-task1.md`, `DEFENSE-task1.md`.
+Порядок: `total_score DESC, last_scored_at ASC`; 0 очок — в кінці за `created_at`. Для всіх: невалідний вхід → `400`; БД недоступна після 3 спроб або `statement_timeout` 5 с → `503 DB_UNAVAILABLE`; тіло помилки `{error: {code, message}}`; один глобальний обробник.
 
-## 6. Завдання 2: прототип → PostgreSQL
-**Порядок (окремі коміти):** (1) усі сценарії §4 на статиці — `repo.memory.ts`, вибір `STORAGE=memory`; (2) `repo.pg.ts` + міграції, `STORAGE=postgres` (за замовчуванням). In-memory реалізації **лишаються** (тести завдання 3).
-
-**Контекст (AsyncLocalStorage):** один хук `onRequest` створює контекст `{bpId, log, sql, player?}`; `bpId` = `X-Request-Id` з запиту (якщо є, ≤128 символів `[\w.-]`) або новий UUIDv7; завжди повертається в `X-Request-Id` відповіді. Auth-хук кладе `player` у контекст. Транзакція підміняє `sql` у контексті на `tx`. Залежності на рівні застосунку (репозиторії → сервіси) з'єднуються в `app.ts`; параметри запиту не протягуються.
-
-**Логер:** кожен рядок логу з будь-якого шару містить `bpId`, зокрема **кожен SQL-запит на рівні `info`**: назва операції, текст SQL (≤120 символів), кількість рядків, мс; помилка — код. Параметри запитів не логуються.
-
-**Збої:** старт — явна ініціалізація пулу + `SELECT now()`, помилка → вихід з кодом 1; `statement_timeout = 5s`; тимчасові помилки (обрив з'єднання, `40001`, `40P01`) → до **3 спроб** операції (ідемпотентні завдяки `eventId` / хешу ключа), далі `503`. Обробка помилок — лише глобальний обробник; у функціях немає `try/catch` на все тіло.
-
-**Міграції (власний раннер, ADR):** `migrations/{schema,data,indexes,seed}/NNNN_*.sql`; кроки `schema → data → indexes` (`npm run db:migrate`), seed окремо (`npm run db:seed`); таблиця `schema_migrations(step, name, checksum, applied_at)`, advisory lock; змінений застосований файл → помилка.
-
-**Локально:** `docker compose up -d` — Postgres 17 на `localhost:55432`, окрема база на гілку (`leaderboard_task2`).
-
-### Критерії прийняття (завдання 2)
-- [ ] `npm run test:scenarios` проходить усі сценарії §4 (включно з помилками й повторами) через HTTP — і з `STORAGE=memory` (коміт прототипу), і з `STORAGE=postgres`.
-- [ ] Прототип і БД — окремі коміти; у коміті прототипу немає залежності `postgres`.
-- [ ] `npm run check:boundaries` додатково перевіряє: `postgres` і `src/shared/db/` імпортують лише `*.pg.ts`, `src/shared/` і точка складання (`app.ts`, `server.ts`).
-- [ ] Лог одного запиту `POST /events` за `bpId` показує всі його операції, включно з SQL та їх результатом (зразок у `docs/evidence/`).
-- [ ] Зупинена БД під час роботи → `503`, після підйому → знову `2xx` без рестарту сервісу; БД недоступна на старті → вихід з кодом 1 (зразки в `docs/evidence/`).
-- [ ] Паралельні однакові `POST /events` нараховують очки рівно один раз; `GET /leaderboard` — рівно 2 SQL-запити.
-- [ ] `adr/` на: БД/драйвер (postgres.js, без ORM), керування залежностями (ALS), міграції. Аудит `docs/audit-task2.md` (топ-3 зрізані кути, N+1, поведінка на збоях), `DEFENSE-task2.md` — пишу я.
+## 5. Критерії прийняття (завдання 2)
+- [ ] Прототип (`STORAGE=memory`) і PostgreSQL — окремі коміти; у коміті прототипу немає залежності `postgres`; in-memory репозиторії лишаються.
+- [ ] `npm run test:scenarios` — усі рядки §4 (з помилками й повторами) через HTTP проходять з `STORAGE=memory` і з `STORAGE=postgres`.
+- [ ] `check:boundaries` також перевіряє: `postgres` і `src/shared/db/` імпортують лише `*.pg.ts`, `src/shared/`, `app.ts`/`server.ts`.
+- [ ] Кожен рядок логу містить `bpId` (= `X-Request-Id` запиту або новий UUIDv7, завжди в заголовку відповіді); кожен SQL — на `info` з текстом (≤120), рядками, мс, без параметрів; зразок логу одного `POST /events` — у `docs/evidence/`.
+- [ ] Старт: пул + `SELECT now()`, інакше вихід з кодом 1; зупинка БД → `503`, підйом → `2xx` без рестарту (зразки в `docs/evidence/`).
+- [ ] Паралельні однакові `POST /events` нараховують очки рівно раз.
+- [ ] Міграції власним раннером: кроки `schema → data → indexes`, seed окремо, checksum ([adr/0009](adr/0009-own-migration-runner.md)); `docker compose up -d` + база `leaderboard_task2`.
+- [ ] Усі ADR, на які посилається spec, є в гілці `task2` до PR; аудит `docs/audit-task2.md`; `DEFENSE-task2.md` — пишу я.
