@@ -14,6 +14,7 @@ Stack will include Node + Fastify because of manual validation, routing and pars
 | Архітектурні рішення (MADR) | [adr/](adr/) |
 | Захист завдання 1 | [DEFENSE-task1.md](DEFENSE-task1.md) · аудит: [docs/audit-task1.md](docs/audit-task1.md) |
 | Захист завдання 2 | [DEFENSE-task2.md](DEFENSE-task2.md) · аудит: [docs/audit-task2.md](docs/audit-task2.md) · міграції: [migrations/](migrations/README.md) |
+| Захист завдання 3 | [DEFENSE-task3.md](DEFENSE-task3.md) · аудит: [docs/audit-task3.md](docs/audit-task3.md) · мутації: [docs/mutation-report.md](docs/mutation-report.md) |
 | Слід роботи з AI | [ai/](ai/) |
 
 ## Запуск
@@ -28,6 +29,8 @@ npm run db:seed    # довідники монстрів і рівнів
 npm run dev        # сервер на http://localhost:3000 (STORAGE=postgres)
 STORAGE=memory npm run dev   # прототип на статичних даних, без БД
 npm run verify     # формат, лінт, типи, межі модулів, збірка, smoke-тест
+npm test           # усі тести в Docker: Postgres + сервіс з Dockerfile + unit/integration/E2E + покриття
+npm run mutation   # Stryker на unit-модулі (у Docker), звіт у reports/mutation/
 ```
 
 Змінні: `DATABASE_URL` (за замовчуванням — локальна БД з `docker-compose.yml`), `STORAGE` (`postgres` | `memory`), `PORT`, `LOG_LEVEL`.
@@ -39,14 +42,18 @@ npm run verify     # формат, лінт, типи, межі модулів, 
 | `npm run typecheck` | перевірка типів (`tsc --noEmit`) |
 | `npm run check:boundaries` | межі модулів відповідають spec §2; SQL лише в `*.pg.ts` |
 | `npm run build` | збірка в `dist/` |
+| `npm test` | **одна команда**: збирає образи, піднімає Postgres (порт 55442, tmpfs) і сервіс, запускає всі рівні тестів з порогами покриття, прибирає за собою |
+| `npm run test:unit` | unit-тести без Docker (нарахування очок, ретраї БД) |
+| `npm run mutation` | мутаційне тестування unit-модуля в Docker ([звіт](docs/mutation-report.md)) |
 | `npm run test:smoke` | smoke-тест запущеного сервера |
 | `npm run test:scenarios` | усі сценарії spec §4 через HTTP: на статиці й на окремій тимчасовій БД (`:memory` / `:pg` — окремо) |
 | `npm run db:up` / `db:down` | локальна БД у Docker |
 | `npm run db:migrate` / `db:seed` | міграції / seed (власний раннер, [adr/0009](adr/0009-own-migration-runner.md)) |
 | `npm run demo:db-failure` | демо: зупинка БД → `503`, підйом → `201` без рестарту, старт без БД → exit 1 ([вивід](docs/evidence/db-failure.txt)) |
+| `npm run demo:weak-tests` | аудит 3: навмисні баги, які старі тести пропускають, а нові ловлять ([вивід](docs/evidence/weak-tests-demo.txt)) |
 | `npm run demo:hooks` | демо: хуки блокують брудні коміти й push ([вивід](docs/evidence/hook-demo.txt)) |
 
-Git-хуки: `pre-commit` (формат, лінт, типи, межі), `commit-msg` (Conventional Commits), `pre-push` (збірка, smoke). Деталі — [standards/checks.md](standards/checks.md).
+Git-хуки: `pre-commit` (формат, лінт, типи, межі), `commit-msg` (Conventional Commits), `pre-push` (збірка, smoke, unit). Деталі — [standards/checks.md](standards/checks.md).
 
 ## Структура
 

@@ -1,0 +1,19 @@
+# Нестабільний сценарій (аудит 3, №3): падіння в повному прогоні npm test на ba2048d
+tests-1  |      × гравці з 0 очок — у кінці за порядком реєстрації 18ms
+tests-1  |  FAIL   integration  test/scenarios/memory.test.ts > GET /leaderboard > гравці з 0 очок — у кінці за порядком реєстрації
+tests-1  | AssertionError: expected 21 to be 23 // Object.is equality
+tests-1  | - Expected
+tests-1  | + Received
+tests-1  | - 23
+tests-1  | + 21
+tests-1  |  ❯ test/scenarios/scenarios.ts:291:22
+tests-1  |       Tests  1 failed | 134 passed (135)
+
+# test/unit/uuid.test.ts на старій реалізації uuidv7 (до виправлення)
+     ✓ формат: версія 7, варіант RFC 9562 6ms
+     × у межах однієї мс id строго зростають у порядку створення 138ms
+     ✓ нова мс — id більший за всі попередні; час у перших 48 бітах 1ms
+     × годинник пішов назад — id не зменшуються 1ms
+     × переповнення лічильника в одній мс (> 4096 id) — порядок зберігається 8272ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  3 failed | 2 passed (5)

@@ -15,8 +15,13 @@
     "format": "biome check --write .",
     "lint": "biome lint .",
     "check": "biome check .",
-    "test": "vitest run",
-    "test:smoke": "vitest run test/smoke",
+    "test": "bash scripts/test-docker.sh",
+    "test:all": "vitest run --coverage",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "vitest run --project e2e",
+    "mutation": "bash scripts/mutation-docker.sh",
+    "test:smoke": "vitest run --project smoke",
     "check:boundaries": "node scripts/check-boundaries.ts",
     "verify": "npm run check && npm run typecheck && npm run check:boundaries && npm run build && npm run test:smoke",
     "prepare": "husky || true",
@@ -28,7 +33,8 @@
     "db:seed": "node src/shared/db/cli.ts seed",
     "test:scenarios:memory": "vitest run test/scenarios/memory.test.ts",
     "test:scenarios:pg": "vitest run test/scenarios/postgres.test.ts",
-    "demo:db-failure": "bash scripts/demo-db-failure.sh"
+    "demo:db-failure": "bash scripts/demo-db-failure.sh",
+    "demo:weak-tests": "bash scripts/demo-weak-tests.sh"
   },
   "dependencies": {
     "fastify": "^5.4.0",
@@ -38,7 +44,10 @@
     "@biomejs/biome": "^2.1.0",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "husky": "^9.1.0",
     "typescript": "^7.0.0",
     "vitest": "^5.1.2"

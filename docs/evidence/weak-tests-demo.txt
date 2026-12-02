@@ -1,0 +1,10 @@
+$ npm run demo:weak-tests   # b231146, 2026-12-02T19:21:59Z
+== 1. rankOf: нічия рахується як «вище» → місце гравця зсувається на 1
+  старі (scenarios + smoke):       Tests  80 passed (80)
+  нові (test/integration/leaderboard.pg.test.ts):       Tests  6 failed | 3 passed (9)
+== 2. sameAction не порівнює тип: «монстр 1» = «рівень 1» → повтор замість 409
+  старі (scenarios + smoke):       Tests  80 passed (80)
+  нові (test/unit/scoring.test.ts):       Tests  1 failed | 22 passed (23)
+== 3. UUIDv7 без лічильника в межах мс (стара реалізація) → нічия за часом у випадковому порядку
+  старі (scenarios + smoke):       Tests  80 passed (80)
+  нові (test/unit/uuid.test.ts):       Tests  3 failed | 2 passed (5)

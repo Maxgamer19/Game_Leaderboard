@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
-import postgres from 'postgres';
+import postgres, { type Sql } from 'postgres';
 import { buildApp } from '../../src/app.ts';
 import { loadDatabaseUrl } from '../../src/shared/config.ts';
 import { runInContext } from '../../src/shared/context.ts';
@@ -49,11 +49,18 @@ export function startMemory(): Promise<Harness> {
   return listen({ kind: 'memory', store: createMemoryStore() }, async () => {});
 }
 
+export interface TestDatabase {
+  /** Пул до свіжої бази з міграціями й seed. */
+  readonly sql: Sql;
+  /** Закрити пул і видалити базу. */
+  drop(): Promise<void>;
+}
+
 /**
- * PostgreSQL: окрема база на кожен прогін (`leaderboard_test_<random>`) на сервері з
- * `DATABASE_URL` (локально — docker compose, порт 55432), міграції + seed, після — DROP.
+ * Окрема база на кожен прогін (`leaderboard_test_<random>`) на сервері з `DATABASE_URL`
+ * (у `npm test` — Postgres з docker-compose.test.yml), міграції + seed, після — DROP.
  */
-export async function startPostgres(): Promise<Harness> {
+export async function createTestDatabase(): Promise<TestDatabase> {
   const adminUrl = loadDatabaseUrl();
   const name = `leaderboard_test_${randomBytes(4).toString('hex')}`;
   const admin = postgres(adminUrl, { max: 1, onnotice: () => {} });
@@ -68,11 +75,20 @@ export async function startPostgres(): Promise<Harness> {
     await runSteps(sql, migrations, [...MIGRATION_STEPS, 'seed']);
   });
 
-  return listen({ kind: 'postgres', sql }, async () => {
-    await sql.end({ timeout: 5 });
-    await admin.unsafe(`DROP DATABASE ${name}`);
-    await admin.end();
-  });
+  return {
+    sql,
+    drop: async () => {
+      await sql.end({ timeout: 5 });
+      await admin.unsafe(`DROP DATABASE ${name}`);
+      await admin.end();
+    },
+  };
+}
+
+/** PostgreSQL: застосунок на свіжій базі (`createTestDatabase`). */
+export async function startPostgres(): Promise<Harness> {
+  const database = await createTestDatabase();
+  return listen({ kind: 'postgres', sql: database.sql }, database.drop);
 }
 
 export const newApiKey = (): string => randomBytes(32).toString('base64url');
