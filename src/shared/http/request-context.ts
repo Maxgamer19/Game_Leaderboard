@@ -1,6 +1,7 @@
 import { AsyncResource } from 'node:async_hooks';
 import type { IncomingMessage } from 'node:http';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { Sql } from 'postgres';
 import { runInContext } from '../context.ts';
 import { uuidv7 } from '../uuid.ts';
 
@@ -17,12 +18,12 @@ export function requestIdFrom(request: IncomingMessage): string {
  * Тіло запиту парситься в іншому асинхронному контексті, тому `preValidation`
  * повертає виконання в збережений `AsyncResource` (як у @fastify/request-context).
  */
-export function registerRequestContext(app: FastifyInstance): void {
+export function registerRequestContext(app: FastifyInstance, sql: Sql | null): void {
   const resources = new WeakMap<FastifyRequest, AsyncResource>();
 
   app.addHook('onRequest', (request, reply, done) => {
     reply.header('x-request-id', request.id);
-    runInContext({ bpId: request.id, log: request.log, player: null }, () => {
+    runInContext({ bpId: request.id, log: request.log, sql, player: null }, () => {
       resources.set(request, new AsyncResource('request-context'));
       done();
     });

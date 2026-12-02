@@ -5,6 +5,7 @@
 import type { Storage } from '../../shared/storage.ts';
 import type { Catalog, ScoredAction } from '../catalog/index.ts';
 import { MemoryScoresRepo } from './repo.memory.ts';
+import { PgScoresRepo } from './repo.pg.ts';
 import { createScoresService } from './service.ts';
 
 export interface RecordActionCommand {
@@ -25,5 +26,8 @@ export interface ScoresService {
 }
 
 export function createScoresModule(storage: Storage, deps: { catalog: Catalog }): ScoresService {
-  return createScoresService(new MemoryScoresRepo(storage.store), deps.catalog);
+  return createScoresService(
+    storage.kind === 'memory' ? new MemoryScoresRepo(storage.store) : new PgScoresRepo(),
+    deps.catalog,
+  );
 }

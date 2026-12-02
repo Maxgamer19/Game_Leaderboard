@@ -7,6 +7,7 @@ import { createPlayersModule } from './modules/players/index.ts';
 import { scoresRoutes } from './modules/scores/http.ts';
 import { createScoresModule } from './modules/scores/index.ts';
 import { setRootLogger } from './shared/context.ts';
+import { enableQueryLogging } from './shared/db/query-log.ts';
 import { bearerAuth } from './shared/http/auth.ts';
 import { registerErrorHandler } from './shared/http/error-handler.ts';
 import { healthRoutes } from './shared/http/health.ts';
@@ -29,13 +30,14 @@ export function buildApp({ logLevel, storage, logStream }: AppOptions): FastifyI
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },
   });
   setRootLogger(app.log);
+  if (storage.kind === 'postgres') enableQueryLogging();
 
   const players = createPlayersModule(storage);
   const catalog = createCatalogModule(storage);
   const scores = createScoresModule(storage, { catalog });
   const leaderboard = createLeaderboardModule(storage);
 
-  registerRequestContext(app);
+  registerRequestContext(app, storage.kind === 'postgres' ? storage.sql : null);
   registerErrorHandler(app);
   app.register(healthRoutes);
   app.register(playersRoutes, { players });

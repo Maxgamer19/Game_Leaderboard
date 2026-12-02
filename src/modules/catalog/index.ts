@@ -4,6 +4,7 @@
  */
 import type { Storage } from '../../shared/storage.ts';
 import { MemoryCatalogRepo } from './repo.memory.ts';
+import { PgCatalogRepo } from './repo.pg.ts';
 import { createCatalog } from './service.ts';
 
 export type ScoredAction =
@@ -18,5 +19,7 @@ export interface Catalog {
 }
 
 export function createCatalogModule(storage: Storage): Catalog {
-  return createCatalog(new MemoryCatalogRepo(storage.store));
+  return createCatalog(
+    storage.kind === 'memory' ? new MemoryCatalogRepo(storage.store) : new PgCatalogRepo(),
+  );
 }

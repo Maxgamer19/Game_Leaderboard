@@ -15,3 +15,13 @@ export const silentLogger: Logger = {
   error: () => {},
   debug: () => {},
 };
+
+/** JSON-рядки в stdout для CLI (міграції) — той самий формат, що й у pino. */
+export function jsonLogger(bindings: Readonly<Record<string, unknown>>): Logger {
+  const write = (level: number) => (obj: object, msg?: string) => {
+    process.stdout.write(
+      `${JSON.stringify({ level, time: Date.now(), ...bindings, ...obj, msg })}\n`,
+    );
+  };
+  return { debug: write(20), info: write(30), warn: write(40), error: write(50) };
+}

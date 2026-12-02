@@ -5,6 +5,7 @@
 import type { Actor } from '../../shared/context.ts';
 import type { Storage } from '../../shared/storage.ts';
 import { MemoryPlayersRepo } from './repo.memory.ts';
+import { PgPlayersRepo } from './repo.pg.ts';
 import { createPlayersService } from './service.ts';
 
 export type AuthenticatedPlayer = Actor;
@@ -32,5 +33,7 @@ export interface PlayersService extends PlayerAuth {
 }
 
 export function createPlayersModule(storage: Storage): PlayersService {
-  return createPlayersService(new MemoryPlayersRepo(storage.store));
+  return createPlayersService(
+    storage.kind === 'memory' ? new MemoryPlayersRepo(storage.store) : new PgPlayersRepo(),
+  );
 }

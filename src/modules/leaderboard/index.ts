@@ -4,6 +4,7 @@
  */
 import type { Storage } from '../../shared/storage.ts';
 import { MemoryLeaderboardRepo } from './repo.memory.ts';
+import { PgLeaderboardRepo } from './repo.pg.ts';
 import { createLeaderboardService } from './service.ts';
 
 export interface LeaderboardEntry {
@@ -26,5 +27,7 @@ export interface LeaderboardService {
 export const TOP_SIZE = 10;
 
 export function createLeaderboardModule(storage: Storage): LeaderboardService {
-  return createLeaderboardService(new MemoryLeaderboardRepo(storage.store));
+  return createLeaderboardService(
+    storage.kind === 'memory' ? new MemoryLeaderboardRepo(storage.store) : new PgLeaderboardRepo(),
+  );
 }
