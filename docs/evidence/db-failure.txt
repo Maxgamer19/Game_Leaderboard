@@ -1,0 +1,25 @@
+$ npm run db:up && npm run db:migrate && npm run db:seed
+$ PORT=3401 node src/server.ts  # STORAGE=postgres
+1) реєстрація і подія при живій БД
+{"playerId":"01a23729-3030-7b80-9091-66f9d9401838","nickname":"Fail31217"}  → HTTP 201
+{"points":5,"totalScore":5}  → HTTP 201
+2) $ docker compose stop postgres  → подія під час збою
+{"error":{"code":"DB_UNAVAILABLE","message":"База даних тимчасово недоступна"}}  → HTTP 503
+{"error":{"code":"DB_UNAVAILABLE","message":"База даних тимчасово недоступна"}}  → HTTP 503
+3) $ docker compose start postgres  → нова подія, сервіс НЕ перезапускали
+{"points":5,"totalScore":10}  → HTTP 201
+
+   лог сервісу за bpId demo-down (ретраї → 503):
+    {"msg":"incoming request"}
+    {"msg":"sql failed","code":"ECONNREFUSED"}
+    {"msg":"db transient error, retrying","operation":"players.findByApiKeyHash","attempt":1,"code":"ECONNREFUSED"}
+    {"msg":"sql failed","code":"ECONNREFUSED"}
+    {"msg":"db transient error, retrying","operation":"players.findByApiKeyHash","attempt":2,"code":"ECONNREFUSED"}
+    {"msg":"sql failed","code":"ECONNREFUSED"}
+    {"msg":"db unavailable","operation":"players.findByApiKeyHash","attempt":3,"code":"ECONNREFUSED"}
+    {"msg":"База даних тимчасово недоступна","code":"DB_UNAVAILABLE"}
+    {"msg":"request completed","status":503}
+
+4) $ docker compose stop postgres && node src/server.ts  → старт без БД
+  → exit code 1
+   "msg":"failed to start"

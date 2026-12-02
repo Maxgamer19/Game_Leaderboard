@@ -1,9 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.ts';
+import { createMemoryStore } from '../../src/shared/memory/store.ts';
 
 /** Smoke: застосунок збирається, слухає порт і відповідає; маршрути модулів зареєстровані. */
 describe('smoke', () => {
-  const app = buildApp({ logLevel: 'silent' });
+  const app = buildApp({
+    logLevel: 'silent',
+    storage: { kind: 'memory', store: createMemoryStore() },
+  });
   let baseUrl = '';
 
   beforeAll(async () => {
@@ -22,13 +26,12 @@ describe('smoke', () => {
   });
 
   it.each([
-    ['POST', '/players'],
-    ['POST', '/events'],
-    ['GET', '/leaderboard'],
-  ])('%s %s зареєстровано й відповідає 501 через глобальний обробник', async (method, path) => {
+    ['POST', '/players', 400],
+    ['POST', '/events', 401],
+    ['GET', '/leaderboard', 200],
+  ])('%s %s зареєстровано (→ %i)', async (method, path, status) => {
     const response = await fetch(`${baseUrl}${path}`, { method });
 
-    expect(response.status).toBe(501);
-    expect(await response.json()).toMatchObject({ error: { code: 'NOT_IMPLEMENTED' } });
+    expect(response.status).toBe(status);
   });
 });

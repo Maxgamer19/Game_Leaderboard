@@ -5,6 +5,7 @@ import { AppError } from '../errors.ts';
 export function registerErrorHandler(app: FastifyInstance): void {
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof AppError) {
+      if (error.statusCode >= 500) request.log.warn({ code: error.code }, error.message);
       return reply
         .status(error.statusCode)
         .send({ error: { code: error.code, message: error.message } });

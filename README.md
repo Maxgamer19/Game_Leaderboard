@@ -13,26 +13,37 @@ Stack will include Node + Fastify because of manual validation, routing and pars
 | Інженерні стандарти | [standards/](standards/README.md) |
 | Архітектурні рішення (MADR) | [adr/](adr/) |
 | Захист завдання 1 | [DEFENSE-task1.md](DEFENSE-task1.md) · аудит: [docs/audit-task1.md](docs/audit-task1.md) |
+| Захист завдання 2 | [DEFENSE-task2.md](DEFENSE-task2.md) · аудит: [docs/audit-task2.md](docs/audit-task2.md) · міграції: [migrations/](migrations/README.md) |
 | Слід роботи з AI | [ai/](ai/) |
 
 ## Запуск
 
-Потрібно: Node 24 LTS (`.nvmrc`).
+Потрібно: Node 24 LTS (`.nvmrc`), Docker (локальна БД).
 
 ```sh
 npm install        # також вмикає git-хуки (husky)
-npm run dev        # сервер на http://localhost:3000, GET /health
-npm run verify     # усі перевірки: формат, лінт, типи, межі модулів, збірка, smoke-тест
+npm run db:up      # Postgres 17 у Docker на localhost:55432, база leaderboard_task2
+npm run db:migrate # кроки schema → data → indexes
+npm run db:seed    # довідники монстрів і рівнів
+npm run dev        # сервер на http://localhost:3000 (STORAGE=postgres)
+STORAGE=memory npm run dev   # прототип на статичних даних, без БД
+npm run verify     # формат, лінт, типи, межі модулів, збірка, smoke-тест
 ```
+
+Змінні: `DATABASE_URL` (за замовчуванням — локальна БД з `docker-compose.yml`), `STORAGE` (`postgres` | `memory`), `PORT`, `LOG_LEVEL`.
 
 | Скрипт | Що робить |
 |---|---|
 | `npm run format` | автовиправлення формату й порядку імпортів (Biome) |
 | `npm run check` | формат + лінт без змін (Biome) |
 | `npm run typecheck` | перевірка типів (`tsc --noEmit`) |
-| `npm run check:boundaries` | межі модулів відповідають spec §2 |
+| `npm run check:boundaries` | межі модулів відповідають spec §2; SQL лише в `*.pg.ts` |
 | `npm run build` | збірка в `dist/` |
 | `npm run test:smoke` | smoke-тест запущеного сервера |
+| `npm run test:scenarios` | усі сценарії spec §4 через HTTP: на статиці й на окремій тимчасовій БД (`:memory` / `:pg` — окремо) |
+| `npm run db:up` / `db:down` | локальна БД у Docker |
+| `npm run db:migrate` / `db:seed` | міграції / seed (власний раннер, [adr/0009](adr/0009-own-migration-runner.md)) |
+| `npm run demo:db-failure` | демо: зупинка БД → `503`, підйом → `201` без рестарту, старт без БД → exit 1 ([вивід](docs/evidence/db-failure.txt)) |
 | `npm run demo:hooks` | демо: хуки блокують брудні коміти й push ([вивід](docs/evidence/hook-demo.txt)) |
 
 Git-хуки: `pre-commit` (формат, лінт, типи, межі), `commit-msg` (Conventional Commits), `pre-push` (збірка, smoke). Деталі — [standards/checks.md](standards/checks.md).
@@ -42,11 +53,16 @@ Git-хуки: `pre-commit` (формат, лінт, типи, межі), `commit
 ```
 src/
   app.ts            точка складання: модулі з'єднуються лише тут
-  server.ts         запуск HTTP-сервера
-  modules/          index.ts — доменний контракт, http.ts — маршрути (якщо є)
+  server.ts         старт: пул БД + SELECT now(), HTTP-сервер
+  modules/<m>/      index.ts — контракт і фабрика модуля; http.ts — маршрути;
+                    service.ts — бізнес-операції; repo.ts — порт;
+                    repo.memory.ts — прототип; repo.pg.ts — SQL
     players/        реєстрація, API-ключ, автентифікація
     catalog/        довідники монстрів і рівнів, очки за дію
     scores/         прийом дій, нарахування очок, ідемпотентність
     leaderboard/    публічний топ-10, місце гравця
-  shared/           конфіг, помилки, HTTP-інфраструктура
+  shared/           конфіг, контекст запиту (ALS), помилки, HTTP-інфраструктура
+    db/             пул, ретраї, лог SQL, раннер міграцій
+    memory/         статичні «таблиці» прототипу
+migrations/         schema/ data/ indexes/ seed/ — NNNN_*.sql
 ```

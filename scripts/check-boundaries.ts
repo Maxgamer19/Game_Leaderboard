@@ -8,6 +8,8 @@
  *  4. src/shared/ не імпортує модулі; app.ts/server.ts (точку складання) не імпортує ніхто.
  *  5. index.ts модуля — доменний контракт: ні прямо, ні транзитивно не залежить від fastify.
  *  6. http.ts модуля (HTTP-маршрути) імпортує лише точка складання (app.ts).
+ *  7. SQL і транзакції — лише в репозиторіях: пакет `postgres` і src/shared/db/ імпортують
+ *     лише `*.pg.ts`, src/shared/ і точка складання (завдання 2, spec §2/§5).
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -35,6 +37,7 @@ interface ImportRef {
 }
 
 const HTTP_FRAMEWORK_RE = /^(?:fastify|@fastify\/)/;
+const DB_DRIVER_RE = /^postgres(?:\/|$)/;
 const IMPORT_RE =
   /(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)|import\s*['"]([^'"]+)['"]/g;
 
@@ -110,11 +113,21 @@ export function checkBoundaries(srcDir: string): string[] {
     .map((file) => join(srcDir, file));
   const graph = new Map(files.map((file) => [file, parseImports(file)] as const));
 
+  const sharedDbDir = join(srcDir, 'shared', 'db');
   for (const [file, refs] of graph) {
     const from = locate(srcDir, file);
+    const mayUseDb = from.kind !== 'module' || file.endsWith('.pg.ts');
     for (const ref of refs) {
-      if (ref.target === null) continue;
       const where = `${show(file)}:${ref.line}`;
+      if (!mayUseDb) {
+        const viaDriver = ref.target === null && DB_DRIVER_RE.test(ref.specifier);
+        const viaSharedDb =
+          ref.target !== null && !relative(sharedDbDir, ref.target).startsWith('..');
+        if (viaDriver || viaSharedDb) {
+          violations.push(`${where} — SQL лише в *.pg.ts (імпорт '${ref.specifier}')`);
+        }
+      }
+      if (ref.target === null) continue;
       const to = locate(srcDir, ref.target);
 
       if (to.kind === 'outside') {
