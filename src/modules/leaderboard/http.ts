@@ -1,9 +1,10 @@
-import type { FastifyPluginAsync } from 'fastify';
-import { NotImplementedError } from '../../shared/errors.ts';
+import type { FastifyPluginAsync, preValidationAsyncHookHandler } from 'fastify';
+import type { LeaderboardService } from './index.ts';
 
-export const leaderboardRoutes: FastifyPluginAsync = async (app) => {
-  // spec §4.3 — публічний; реалізація в завданні 2
-  app.get('/leaderboard', async () => {
-    throw new NotImplementedError('leaderboard.view');
-  });
+/** spec §4: GET /leaderboard — публічний, ключ необов'язковий. */
+export const leaderboardRoutes: FastifyPluginAsync<{
+  leaderboard: LeaderboardService;
+  optionalAuth: preValidationAsyncHookHandler;
+}> = async (app, { leaderboard, optionalAuth }) => {
+  app.get('/leaderboard', { preValidation: optionalAuth }, async () => leaderboard.view());
 };

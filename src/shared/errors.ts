@@ -11,9 +11,14 @@ export class AppError extends Error {
   }
 }
 
-export class NotImplementedError extends AppError {
-  constructor(operation: string) {
-    super(501, 'NOT_IMPLEMENTED', `${operation} ще не реалізовано`);
-    this.name = 'NotImplementedError';
-  }
-}
+export const badRequest = (code: string, message: string): AppError =>
+  new AppError(400, code, message);
+
+export const unauthorized = (message = 'Потрібен валідний API-ключ'): AppError =>
+  new AppError(401, 'UNAUTHORIZED', message);
+
+export const conflict = (code: string, message: string): AppError =>
+  new AppError(409, code, message);
+
+export const unprocessable = (code: string, message: string): AppError =>
+  new AppError(422, code, message);

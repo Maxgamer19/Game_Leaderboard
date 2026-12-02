@@ -5,3 +5,11 @@
 | # | Прогалина | Виправлення входу |
 |---|---|---|
 | 1 | `api_key_hash` UNIQUE: гра повторно використала ключ для **іншого** ніка — spec §4 не описував відповідь (у БД це була б необроблена помилка унікальності → `500`) | spec §4: `ON CONFLICT DO NOTHING` без цілі; ключ уже в іншого ніка → `409 API_KEY_TAKEN` |
+
+## Прототип (статика)
+- Шари в кожному модулі: `http.ts` → `service.ts` → `repo.ts` (порт) → `repo.memory.ts`. Фабрика модуля (`createXModule`) — в `index.ts`, щоб `app.ts` не імпортував внутрішні файли модулів (правило меж §2). Типи порту репозиторію (`NewPlayer`, `RecordOutcome`…) — внутрішні, у `repo.ts`.
+- «Таблиці» в пам'яті — `src/shared/memory/store.ts` з тими самими правилами володіння, що в БД; довідники — seed зі spec §3.
+- Контекст: `onRequest` відкриває ALS; тіло запиту парситься в іншому async-контексті, тому `preValidation` повертає виконання в збережений `AsyncResource` (підхід `@fastify/request-context`). Без цього `log()` у сервісі для POST втрачав `bpId` — перевіряє тест «логи».
+- Розбіжність зі spec, знайдена сценарним тестом: auth у `preHandler` виконувався **після** валідації тіла → запит без ключа з невалідним тілом отримував `400` замість `401`. Виправлено: auth-хук — `preValidation` маршруту.
+- Fastify 5.12: `requestIdLogLabel` застарів → `logController: new LogController({ requestIdLogLabel: 'bpId' })`.
+- ajv: `coerceTypes: false`, `removeAdditional: false` — `"1"` замість числа і зайві поля → `400`, а не тихе перетворення/видалення.
