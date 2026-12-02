@@ -1,0 +1,31 @@
+# Образ сервісу (spec §5, завдання 3): runtime — для E2E і стейджу (завдання 4), test — раннер тестів.
+FROM node:24-alpine AS base
+WORKDIR /app
+ENV NODE_ENV=production
+
+# Усі залежності (з dev): збірка, тести, Stryker
+FROM base AS deps
+COPY package.json package-lock.json .npmrc ./
+RUN NODE_ENV=development npm ci --no-audit --no-fund
+
+# Раннер тестів: Node 24 з образу, код монтується не з хоста, а копіюється
+FROM deps AS test
+ENV NODE_ENV=test
+COPY . .
+
+FROM deps AS build
+COPY tsconfig.json tsconfig.build.json ./
+COPY src ./src
+RUN npm run build
+
+# Продакшн-образ: без dev-залежностей і без src/
+FROM base AS runtime
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+COPY --from=build /app/dist ./dist
+COPY migrations ./migrations
+USER node
+EXPOSE 3000
+# Міграції (schema → data → indexes) і seed на старті контейнера, далі сервіс.
+# Розділення кроків і blue-green — завдання 4.
+CMD ["sh", "-c", "node dist/shared/db/cli.js migrate && node dist/shared/db/cli.js seed && exec node dist/server.js"]

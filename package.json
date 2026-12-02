@@ -15,7 +15,7 @@
     "format": "biome check --write .",
     "lint": "biome lint .",
     "check": "biome check .",
-    "test": "vitest run",
+    "test": "bash scripts/test-docker.sh",
     "test:all": "vitest run --coverage",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",

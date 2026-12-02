@@ -1,0 +1,49 @@
+# `npm test` (spec §5): усе в Docker, окремо від dev-бази (docker-compose.yml, порт 55432).
+# Проєкт leaderboard_test, БД у tmpfs — після `down -v` нічого не лишається.
+name: leaderboard_test
+
+x-db-url: &admin-db postgres://leaderboard:leaderboard@postgres:5432/leaderboard_test
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: leaderboard
+      POSTGRES_PASSWORD: leaderboard
+      POSTGRES_DB: leaderboard_test
+    ports:
+      - "55442:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U leaderboard -d leaderboard_test"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  # Сервіс для E2E — той самий runtime-образ, що піде на стейдж
+  app:
+    build: { context: ., target: runtime }
+    environment:
+      DATABASE_URL: *admin-db
+      LOG_LEVEL: warn
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health || exit 1"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  # Раннер: unit + integration (окрема база на прогін на тому ж сервері) + E2E + покриття
+  tests:
+    build: { context: ., target: test }
+    environment:
+      DATABASE_URL: *admin-db
+      E2E_BASE_URL: http://app:3000
+    volumes:
+      - ./reports:/app/reports
+    depends_on:
+      app: { condition: service_healthy }
+    command: ["npm", "run", "test:all"]
+
