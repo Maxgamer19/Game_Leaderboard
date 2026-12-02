@@ -1,3 +1,4 @@
-# Довші перевірки: збірка і smoke-тест
+# Довші перевірки: збірка, smoke і unit-тести (без Docker)
 npm run build
 npm run test:smoke
+npm run test:unit
