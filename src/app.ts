@@ -6,7 +6,7 @@ import { playersRoutes } from './modules/players/http.ts';
 import { createPlayersModule } from './modules/players/index.ts';
 import { scoresRoutes } from './modules/scores/http.ts';
 import { createScoresModule } from './modules/scores/index.ts';
-import { setRootLogger } from './shared/context.ts';
+import { currentContext, setRootLogger } from './shared/context.ts';
 import { enableQueryLogging } from './shared/db/query-log.ts';
 import { bearerAuth } from './shared/http/auth.ts';
 import { registerErrorHandler } from './shared/http/error-handler.ts';
@@ -24,7 +24,16 @@ export interface AppOptions {
 /** Точка складання (composition root): лише тут модулі з'єднуються між собою. */
 export function buildApp({ logLevel, storage, logStream }: AppOptions): FastifyInstance {
   const app = Fastify({
-    logger: logStream === undefined ? { level: logLevel } : { level: logLevel, stream: logStream },
+    logger: {
+      level: logLevel,
+      // Рядки, які Fastify пише кореневим логером (напр. «Server listening» під час старту),
+      // отримують bpId поточного бізнес-процесу з ALS; дочірні логери запитів уже мають його.
+      mixin: (_obj, _level, logger) => {
+        const bpId = currentContext()?.bpId;
+        return bpId === undefined || 'bpId' in logger.bindings() ? {} : { bpId };
+      },
+      ...(logStream === undefined ? {} : { stream: logStream }),
+    },
     genReqId: requestIdFrom,
     logController: new LogController({ requestIdLogLabel: 'bpId' }),
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },

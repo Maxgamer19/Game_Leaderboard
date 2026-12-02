@@ -13,9 +13,14 @@ const storage: Storage =
     : { kind: 'memory', store: createMemoryStore() };
 const app = buildApp({ logLevel: config.logLevel, storage });
 
-async function shutdown(): Promise<void> {
-  await app.close();
-  if (storage.kind === 'postgres') await storage.sql.end({ timeout: 5 });
+/** Зупинка — окремий бізнес-процес зі своїм bpId. */
+function shutdown(): Promise<void> {
+  const bpId = `shutdown-${uuidv7()}`;
+  const context = { bpId, log: app.log.child({ bpId }), sql: null, player: null };
+  return runInContext(context, async () => {
+    await app.close();
+    if (storage.kind === 'postgres') await storage.sql.end({ timeout: 5 });
+  });
 }
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
