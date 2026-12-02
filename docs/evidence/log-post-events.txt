@@ -1,0 +1,11 @@
+# Лог одного POST /events, знайдений за bpId (spec §5): grep "\"bpId\":\"evidence-post-events\"" server.log
+
+{"level":30,"time":1796221783983,"pid":6847,"hostname":"vm","bpId":"evidence-post-events","req":{"method":"POST","url":"/events","host":"localhost:3402","remoteAddress":"127.0.0.1","remotePort":46942},"msg":"incoming request"}
+{"level":30,"time":1796221783987,"pid":6847,"hostname":"vm","bpId":"evidence-post-events","sql":"SELECT id, nickname FROM players WHERE api_key_hash = $1","command":"SELECT","rows":1,"ms":2.44,"msg":"sql"}
+{"level":30,"time":1796221783989,"pid":6847,"hostname":"vm","bpId":"evidence-post-events","sql":"SELECT points FROM levels WHERE id = $1","command":"SELECT","rows":1,"ms":1.76,"msg":"sql"}
+{"level":30,"time":1796221783991,"pid":6847,"hostname":"vm","bpId":"evidence-post-events","sql":"begin","command":"BEGIN","rows":null,"ms":0.73,"msg":"sql"}
+{"level":30,"time":1796221783994,"pid":6847,"hostname":"vm","bpId":"evidence-post-events","sql":"INSERT INTO score_events (id, player_id, event_id, type, monster_id, level_id, points) VALUES ($1, $2, $3, $4, $5, $6, $","command":"INSERT","rows":1,"ms":2.43,"msg":"sql"}
+{"level":30,"time":1796221783996,"pid":6847,"hostname":"vm","bpId":"evidence-post-events","sql":"INSERT INTO player_scores (player_id, total_score, last_scored_at) VALUES ($1, $2, now()) ON CONFLICT (player_id) DO UPD","command":"INSERT","rows":1,"ms":1.8,"msg":"sql"}
+{"level":30,"time":1796221783997,"pid":6847,"hostname":"vm","bpId":"evidence-post-events","sql":"commit","command":"COMMIT","rows":null,"ms":1.04,"msg":"sql"}
+{"level":30,"time":1796221783997,"pid":6847,"hostname":"vm","bpId":"evidence-post-events","eventId":"01a23728-0000-7000-8000-00000000e001","points":30,"totalScore":30,"msg":"points awarded"}
+{"level":30,"time":1796221783997,"pid":6847,"hostname":"vm","bpId":"evidence-post-events","res":{"statusCode":201},"responseTime":14.233392000000094,"msg":"request completed"}
