@@ -50,6 +50,7 @@ npm run mutation   # Stryker на unit-модулі (у Docker), звіт у rep
 | `npm run db:up` / `db:down` | локальна БД у Docker |
 | `npm run db:migrate` / `db:seed` | міграції / seed (власний раннер, [adr/0009](adr/0009-own-migration-runner.md)) |
 | `npm run demo:db-failure` | демо: зупинка БД → `503`, підйом → `201` без рестарту, старт без БД → exit 1 ([вивід](docs/evidence/db-failure.txt)) |
+| `npm run demo:weak-tests` | аудит 3: навмисні баги, які старі тести пропускають, а нові ловлять ([вивід](docs/evidence/weak-tests-demo.txt)) |
 | `npm run demo:hooks` | демо: хуки блокують брудні коміти й push ([вивід](docs/evidence/hook-demo.txt)) |
 
 Git-хуки: `pre-commit` (формат, лінт, типи, межі), `commit-msg` (Conventional Commits), `pre-push` (збірка, smoke, unit). Деталі — [standards/checks.md](standards/checks.md).

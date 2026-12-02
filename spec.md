@@ -69,11 +69,12 @@ erDiagram
 Порядок: `total_score DESC, last_scored_at ASC`; 0 очок — в кінці за `created_at`. Для всіх: невалідний вхід → `400`; БД недоступна після 3 спроб або `statement_timeout` 5 с → `503 DB_UNAVAILABLE`; тіло помилки `{error: {code, message}}`; один глобальний обробник.
 
 ## 5. Критерії прийняття (завдання 3)
-- [ ] **Unit:** `scores/service.ts` + `catalog/service.ts` на in-memory репо, без HTTP і БД; усі випадки: 401, 422, 201, повтор → 200, 409 для кожної пари типів дії. Покриття цих файлів — 100% гілок і рядків, решти `src/` — ≥ 70% гілок; нижче порогу прогін падає.
-- [ ] **Integration:** `PgLeaderboardRepo` на реальному PostgreSQL; дані — лише через репозиторії-власники (`PgPlayersRepo`, `PgScoresRepo`), без сирого SQL у тесті (аудит 1, №2): порядок, нічия за `last_scored_at`, 0 очок у кінці, `rankOf` поза топом, невідомий id → `null`. Сценарії §4 через HTTP (in-process) на memory і PostgreSQL.
-- [ ] **E2E:** сервіс — образ із `Dockerfile` (міграції + seed на старті контейнера); тести ходять лише по HTTP на URL контейнера.
-- [ ] **`npm test`** — одна команда, усе в Docker (`docker-compose.test.yml`, проєкт `leaderboard_test`, порт 55442, БД у tmpfs, Node 24 з образу): збірка → БД → сервіс → unit + integration + E2E + покриття → `down -v` навіть при падінні.
-- [ ] **`npm run mutation`** — Stryker лише на файлах unit-модуля, у Docker, `break: 90`; `docs/mutation-report.md` класифікує кожного вижилого мутанта: реальна прогалина / еквівалентний / прийнятний.
-- [ ] **Аудит:** топ-3 «зелені тести не ловлять реальний баг» — обираю я зі списку кандидатів; для кожного — тест, що падав би до підсилення (`docs/audit-task3.md`).
-- [ ] Нестабільний тест — це баг: `uuidv7()` з однаковою мс дає зростаючі id (unit-тест падає на старій реалізації); 5 повних прогонів `npm test` поспіль — зелені.
-- [ ] pre-push: + `test:unit` (без Docker). ADR на інструменти тестування; `DEFENSE-task3.md` — пишу я.
+- [x] **Unit:** `scores/service.ts` + `catalog/service.ts` на in-memory репо, без HTTP і БД; усі випадки: 401, 422, 201, повтор → 200, 409 для кожної пари типів дії. Покриття цих файлів — 100% гілок і рядків, решти `src/` — ≥ 70% гілок; нижче порогу прогін падає.
+- [x] **Integration:** `PgLeaderboardRepo` на реальному PostgreSQL; дані — лише через репозиторії-власники (`PgPlayersRepo`, `PgScoresRepo`), без сирого SQL у тесті (аудит 1, №2): порядок, нічия за `last_scored_at`, 0 очок у кінці, `rankOf` поза топом, невідомий id → `null`. Сценарії §4 через HTTP (in-process) на memory і PostgreSQL.
+- [x] **E2E:** сервіс — образ із `Dockerfile` (міграції + seed на старті контейнера); тести ходять лише по HTTP на URL контейнера.
+- [x] **`npm test`** — одна команда, усе в Docker (`docker-compose.test.yml`, проєкт `leaderboard_test`, порт 55442, БД у tmpfs, Node 24 з образу): збірка → БД → сервіс → unit + integration + E2E + покриття → `down -v` навіть при падінні.
+- [x] **`npm run mutation`** — Stryker лише на файлах unit-модуля, у Docker, `break: 90`; `docs/mutation-report.md` класифікує кожного вижилого мутанта: реальна прогалина / еквівалентний / прийнятний.
+- [x] **Аудит:** топ-3 «зелені тести не ловлять реальний баг» — обираю я зі списку кандидатів; для кожного — тест, що падав би до підсилення (`docs/audit-task3.md`).
+- [x] Нестабільний тест — це баг: `uuidv7()` з однаковою мс дає зростаючі id (unit-тест падає на старій реалізації); 5 повних прогонів `npm test` поспіль — зелені.
+- [x] pre-push: + `test:unit` (без Docker). ADR на інструменти тестування ([adr/0011](adr/0011-tests-in-docker-and-mutation-scope.md)).
+- [ ] `DEFENSE-task3.md` — пишу я.
