@@ -60,7 +60,7 @@ erDiagram
 ## 4. Сценарії
 | Вхід | Дані (ключовий SQL) | Відповідь · помилки |
 |---|---|---|
-| `POST /players {nickname, apiKey}` | `INSERT players … ON CONFLICT (nickname_norm) DO NOTHING`; конфлікт → `SELECT` хешу | `201 {playerId, nickname}`; той самий ключ → `200` (повтор); інший → `409 NICKNAME_TAKEN` |
+| `POST /players {nickname, apiKey}` | `INSERT players … ON CONFLICT DO NOTHING` (нік або хеш); конфлікт → `SELECT` за ніком | `201 {playerId, nickname}`; той самий нік і ключ → `200` (повтор); нік з іншим ключем → `409 NICKNAME_TAKEN`; ключ уже в іншого ніка → `409 API_KEY_TAKEN` |
 | `POST /events` + `Bearer` `{eventId: uuid, type, monsterId \| levelId: int}` | auth за хешем; очки з `catalog`; **1 транзакція**: `INSERT score_events … ON CONFLICT DO NOTHING` → якщо вставлено, upsert `player_scores` (`+= points`) | `201 {points, totalScore}`; повтор → `200` (знімок `points`, поточний `totalScore`); інше тіло → `409 EVENT_CONFLICT`; `422 UNKNOWN_TARGET`; `401`. Повторна втеча з рівня нараховується |
 | `GET /leaderboard` (+ опц. `Bearer`) | рівно 2 запити: топ-10 `players LEFT JOIN player_scores` з ніками (без N+1); `rank = 1 + count(*)` вищих | `{top: [{rank, nickname, totalScore}], me \| null}`; `me` — лише з ключем і поза топом; невалідний ключ → `401` |
 | `GET /health` | — | `200` |
