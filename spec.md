@@ -68,11 +68,11 @@ erDiagram
 Порядок: `total_score DESC, last_scored_at ASC`; 0 очок — в кінці за `created_at`. Для всіх: невалідний вхід → `400`; БД недоступна після 3 спроб або `statement_timeout` 5 с → `503 DB_UNAVAILABLE`; тіло помилки `{error: {code, message}}`; один глобальний обробник.
 
 ## 5. Критерії прийняття (завдання 2)
-- [ ] Прототип (`STORAGE=memory`) і PostgreSQL — окремі коміти; у коміті прототипу немає залежності `postgres`; in-memory репозиторії лишаються.
-- [ ] `npm run test:scenarios` — усі рядки §4 (з помилками й повторами) через HTTP проходять з `STORAGE=memory` і з `STORAGE=postgres`.
-- [ ] `check:boundaries` також перевіряє: `postgres` і `src/shared/db/` імпортують лише `*.pg.ts`, `src/shared/`, `app.ts`/`server.ts`.
-- [ ] Кожен рядок логу містить `bpId` (= `X-Request-Id` запиту або новий UUIDv7, завжди в заголовку відповіді); кожен SQL — на `info` з текстом (≤120), рядками, мс, без параметрів; зразок логу одного `POST /events` — у `docs/evidence/`.
-- [ ] Старт: пул + `SELECT now()`, інакше вихід з кодом 1; зупинка БД → `503`, підйом → `2xx` без рестарту (зразки в `docs/evidence/`).
-- [ ] Паралельні однакові `POST /events` нараховують очки рівно раз.
-- [ ] Міграції власним раннером: кроки `schema → data → indexes`, seed окремо, checksum ([adr/0009](adr/0009-own-migration-runner.md)); `docker compose up -d` + база `leaderboard_task2`.
+- [x] Прототип (`STORAGE=memory`) і PostgreSQL — окремі коміти; у коміті прототипу немає залежності `postgres`; in-memory репозиторії лишаються.
+- [x] `npm run test:scenarios` — усі рядки §4 (з помилками й повторами) через HTTP проходять з `STORAGE=memory` і з `STORAGE=postgres`.
+- [x] `check:boundaries` також перевіряє: `postgres` і `src/shared/db/` імпортують лише `*.pg.ts`, `src/shared/`, `app.ts`/`server.ts`.
+- [x] Кожен рядок логу містить `bpId` (= `X-Request-Id` запиту або новий UUIDv7, завжди в заголовку відповіді); кожен SQL — на `info` з текстом (≤120), рядками, мс, без параметрів; зразок логу одного `POST /events` — у `docs/evidence/`.
+- [x] Старт: пул + `SELECT now()`, інакше вихід з кодом 1; зупинка БД → `503`, підйом → `2xx` без рестарту (зразки в `docs/evidence/`).
+- [x] Паралельні однакові `POST /events` нараховують очки рівно раз.
+- [x] Міграції власним раннером: кроки `schema → data → indexes`, seed окремо, checksum ([adr/0009](adr/0009-own-migration-runner.md)); `docker compose up -d` + база `leaderboard_task2`.
 - [ ] Усі ADR, на які посилається spec, є в гілці `task2` до PR; аудит `docs/audit-task2.md`; `DEFENSE-task2.md` — пишу я.
