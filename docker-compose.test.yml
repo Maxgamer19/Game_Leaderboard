@@ -47,3 +47,10 @@ services:
       app: { condition: service_healthy }
     command: ["npm", "run", "test:all"]
 
+  # `npm run mutation`: Stryker без БД і сервісу
+  mutation:
+    build: { context: ., target: test }
+    profiles: [mutation]
+    volumes:
+      - ./reports:/app/reports
+    command: ["npx", "stryker", "run"]

@@ -20,6 +20,7 @@
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:e2e": "vitest run --project e2e",
+    "mutation": "bash scripts/mutation-docker.sh",
     "test:smoke": "vitest run --project smoke",
     "check:boundaries": "node scripts/check-boundaries.ts",
     "verify": "npm run check && npm run typecheck && npm run check:boundaries && npm run build && npm run test:smoke",
