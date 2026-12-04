@@ -11,6 +11,6 @@ export interface HealthOptions {
  * `/version` — SHA коміту, з якого зібрано образ: CD чекає на нього після деплою.
  */
 export const healthRoutes: FastifyPluginAsync<HealthOptions> = async (app, { version }) => {
-  app.get('/health', async () => ({ status: 'ok' }));
+  app.get( '/health',async()=>({status:"ok"}) )
   app.get('/version', async () => version);
 };
