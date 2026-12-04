@@ -24,7 +24,7 @@
 
 ## Етап 4. Neon (Postgres)
 1. https://neon.com → Sign up через GitHub (без картки).
-2. **Create project**: name `game-leaderboard`, Postgres **17**, region **AWS Europe Central 1 (Frankfurt)**.
+2. **Create project**: name `game-leaderboard`, Postgres **17** (Neon за замовчуванням пропонує 18 — змінити на 17, як `postgres:17-alpine` локально й у тестах), region **AWS Europe Central 1 (Frankfurt)**.
 3. **Connect** → вимкнути **Connection pooling** (рядок без `-pooler` у хості) → скопіювати рядок `postgresql://…@ep-…eu-central-1.aws.neon.tech/neondb?sslmode=require…`.
    Саме **direct**: сесійний advisory lock і `CREATE INDEX CONCURRENTLY` через транзакційний PgBouncer не працюють.
 

@@ -79,6 +79,6 @@ erDiagram
 - [x] **Індекси:** один файл — один `CREATE [UNIQUE] INDEX CONCURRENTLY IF NOT EXISTS <name>`, поза транзакцією, під сесійним advisory lock; INVALID-індекс після перерваної побудови видаляється й будується знову (тест на реальній БД). `0001` застосовано до завдання 4 без `CONCURRENTLY` — лишається як є (checksum), виняток явно в перевірці.
 - [x] **Blue-green:** трафік на нову версію — лише після `/health` (Render); до того працює стара. Тому `check:migrations` валить CI, якщо в `schema/` є `DROP`/`RENAME`/`ALTER … TYPE`/`SET NOT NULL`/`TRUNCATE`/`CREATE INDEX`, у `data/`/`seed/` — DDL, в `indexes/` — не формат вище. Contract-міграції — поза обсягом (окремий реліз після зникнення старої версії).
 - [x] `/version` → SHA з образу; E2E перевіряє його на контейнері з `Dockerfile`.
-- [ ] **Аудит:** 4 навмисно зламані PR (формат, тест, неконвенційний коміт через `--no-verify`, руйнівна міграція) → CI червоний, «Merging is blocked»; скріни — мої (`docs/audit-task4.md`).
-- [ ] Докази: посилання на прогони CI/CD, `curl <staging>/version` = SHA мерджа (`docs/evidence/`). ADR на інструменти CI/CD і хостинг.
+- [x] **Аудит:** 4 навмисно зламані PR (формат, тест, неконвенційний коміт через `--no-verify`, руйнівна міграція) → CI червоний, «Merging is blocked»; скріни — мої (`docs/audit-task4.md`).
+- [x] Докази: посилання на прогони CI/CD, `curl <staging>/version` = SHA мерджа (`docs/evidence/`). ADR на інструменти CI/CD і хостинг.
 - [ ] `DEFENSE-task4.md` — пишу я.
