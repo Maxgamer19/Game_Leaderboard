@@ -1,0 +1,15 @@
+# CD на стейдж після мерджа task4 (PR #5), 2026-12-04
+
+Мердж:   b9471098fb32fcd43805fe3acead9d2adaacfa0c  Merge pull request #5 from Maxgamer19/task4
+Прогін CD (зелений, workflow_dispatch після додавання секрету): https://github.com/Maxgamer19/Game_Leaderboard/actions/runs/47352266331
+Render:  deploy dep-dc9cms3rjlhs73buu91g, Trigger: Deploy Hook, Deploy succeeded | Live, 2026-12-04 16:17:21 GMT+2
+         скрін: render-deploy-hook.png (логи сервісу з bpId у кожному рядку)
+
+$ curl -s https://game-leaderboard-staging.onrender.com/version
+{"sha":"b9471098fb32fcd43805fe3acead9d2adaacfa0c","builtAt":"2026-12-04T14:17:04Z"}
+# повторно перевірено AI тим самим запитом, 2026-12-04 ~16:55 — відповідь та сама
+
+$ git rev-parse origin/main
+b9471098fb32fcd43805fe3acead9d2adaacfa0c
+
+Висновок: на стейджі живий саме коміт мерджа; образ зібрано CD (builtAt 14:17:04Z), деплой — через hook, без SSH.
