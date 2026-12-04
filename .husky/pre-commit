@@ -1,4 +1,5 @@
-# Швидкі перевірки: формат + лінт staged-файлів, типи, межі модулів
+# Швидкі перевірки: формат + лінт staged-файлів, типи, межі модулів, правила міграцій
 npx biome check --staged --no-errors-on-unmatched --error-on-warnings
 npm run typecheck
 npm run check:boundaries
+npm run check:migrations
