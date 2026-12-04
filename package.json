@@ -38,7 +38,8 @@
     "check:migrations": "node scripts/check-migrations.ts",
     "db:migrate:schema": "node src/shared/db/cli.ts schema",
     "db:migrate:background": "node src/shared/db/cli.ts background",
-    "staging:check": "bash scripts/staging-check.sh"
+    "staging:check": "bash scripts/staging-check.sh",
+    "demo:ci-audit": "bash scripts/demo-ci-audit.sh"
   },
   "dependencies": {
     "fastify": "^5.4.0",
