@@ -1,0 +1,15 @@
+# Старт runtime-контейнера (Dockerfile CMD) на порожній БД, LOG_LEVEL=info, 2026-12-04.
+# Порядок (spec §5): schema → seed → listen → у фоні indexes. Рядки SQL прибрано; останні рядки — health-check docker compose.
+# Колонки: time(ms) · bpId · msg · поля
+1796388544133 schema-01a24119-de38-71a8-a46a  migration applied {"step": "schema", "name": "0001_init.sql"}
+1796388544138 schema-01a24119-de38-71a8-a46a  schema done {"applied": ["schema/0001_init.sql"], "skipped": 0, "busy": []}
+1796388544289 seed-01a24119-dee4-7431-9803-7  migration applied {"step": "seed", "name": "0001_catalog.sql"}
+1796388544293 seed-01a24119-dee4-7431-9803-7  seed done {"applied": ["seed/0001_catalog.sql"], "skipped": 0, "busy": []}
+1796388544600 startup-01a24119-e042-750e-a29  database connection verified {"dbTime": "2026-12-04T12:49:04.597Z"}
+1796388544666 startup-01a24119-e042-750e-a29  Server listening at http://127.0.0.1:3000 
+1796388544666 startup-01a24119-e042-750e-a29  Server listening at http://172.18.0.3:3000 
+1796388544695 migrate-bg-01a24119-e09a-7321-  migration applied {"step": "indexes", "name": "0001_player_scores_rank.sql"}
+1796388544697 migrate-bg-01a24119-e09a-7321-  background migrations done {"applied": ["indexes/0001_player_scores_rank.sql"], "skipped": 0, "busy": []}
+1796388545004 01a24119-e1ec-7643-8f3d-532eb7  incoming request 
+1796388545010 01a24119-e1ec-7643-8f3d-532eb7  request completed 
+1796388546068 01a24119-e614-728f-ae45-553393  incoming request 
