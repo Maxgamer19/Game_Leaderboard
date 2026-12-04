@@ -5,7 +5,7 @@ export function createCatalog(repo: CatalogRepo): Catalog {
   return {
     pointsFor(action: ScoredAction) {
       return action.type === 'monster_killed'
-        ? repo.monsterPoints(action.monsterId)
+        ? repo.levelPoints(action.monsterId)
         : repo.levelPoints(action.levelId);
     },
   };
