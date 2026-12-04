@@ -20,12 +20,19 @@ RUN npm run build
 
 # Продакшн-образ: без dev-залежностей і без src/
 FROM base AS runtime
+# Пакет у GHCR прив'язується до репозиторію (видимість, посилання на код)
+LABEL org.opencontainers.image.source=https://github.com/Maxgamer19/Game_Leaderboard
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY migrations ./migrations
+# Версія для GET /version (spec §5): CD передає SHA коміту; локально — dev
+ARG GIT_SHA=dev
+ARG BUILT_AT=
+ENV GIT_SHA=$GIT_SHA BUILT_AT=$BUILT_AT
 USER node
 EXPOSE 3000
-# Міграції (schema → data → indexes) і seed на старті контейнера, далі сервіс.
-# Розділення кроків і blue-green — завдання 4.
-CMD ["sh", "-c", "node dist/shared/db/cli.js migrate && node dist/shared/db/cli.js seed && exec node dist/server.js"]
+# Старт однаковий для staging і prod (spec §5, adr/0013):
+#   schema (lock_timeout 5 с) → seed → listen; data → indexes — у фоні вже після listen,
+#   тож довгий індекс не тримає health check і не дає циклу «таймаут → рестарт».
+CMD ["sh", "-c", "node dist/shared/db/cli.js schema && node dist/shared/db/cli.js seed && exec node dist/server.js"]

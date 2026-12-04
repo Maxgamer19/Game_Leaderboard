@@ -1,0 +1,69 @@
+# npm run demo:ci-audit — команди джоб CI quality і commits на кожній аудит-гілці (2026-12-04, середовище AI).
+# Контроль: task4 — зелений. Кожна аудит-гілка — 1 коміт з --no-verify поверх task4.
+
+== task4 (19e609c fix(test): lint audit commits against the PR target like CI does)
+   ✓ quality: Biome
+   ✓ quality: типи
+   ✓ quality: межі
+   ✓ quality: міграції
+   ✓ quality: збірка
+   ✓ quality: smoke
+   ✓ quality: unit
+   ✓ commits: commitlint (origin/main..task4)
+   → CI зелений
+== audit/task4-format (702ebd5 style(http): audit — unformatted health route (do not merge))
+   ✗ quality: Biome
+         ✖ File content differs from formatting output
+       Found 1 error.
+         ✖ Some errors were emitted while running checks.
+   ✓ quality: типи
+   ✓ quality: межі
+   ✓ quality: міграції
+   ✓ quality: збірка
+   ✓ quality: smoke
+   ✓ quality: unit
+   ✓ commits: commitlint (origin/main..audit/task4-format)
+   → CI червоний, мердж заблоковано
+== audit/task4-failing-test (f1657b4 fix(catalog): audit — monster kill priced as level (do not merge))
+   ✓ quality: Biome
+   ✓ quality: типи
+   ✓ quality: межі
+   ✓ quality: міграції
+   ✓ quality: збірка
+   ✓ quality: smoke
+   ✗ quality: unit
+            × { type: 'monster_killed', monsterId: 0 } → 3 очок за seed 9ms
+            × { type: 'monster_killed', monsterId: 4 } → 10 очок за seed 1ms
+            × id 2 дає різні очки для монстра (5) і рівня (30): обирається довідник за type 1ms
+              × вбивство entity0 → 3 очки, totalScore 3, лог "points awarded" 3ms
+   ✓ commits: commitlint (origin/main..audit/task4-failing-test)
+   → CI червоний, мердж заблоковано
+== audit/task4-bad-commit (ee46ad7 updated readme)
+   ✓ quality: Biome
+   ✓ quality: типи
+   ✓ quality: межі
+   ✓ quality: міграції
+   ✓ quality: збірка
+   ✓ quality: smoke
+   ✓ quality: unit
+   ✗ commits: commitlint (origin/main..audit/task4-bad-commit)
+       ⧗   --- input ---
+       ✖   subject may not be empty [subject-empty]
+       ✖   type may not be empty [type-empty]
+       ✖   found 2 problems, 0 warnings
+   → CI червоний, мердж заблоковано
+== audit/task4-destructive-migration (fc96563 feat(db): audit — drop players.nickname (do not merge))
+   ✓ quality: Biome
+   ✓ quality: типи
+   ✓ quality: межі
+   ✗ quality: міграції
+       ✗ migrations/schema/0002_drop_nickname.sql: DROP ламає стару версію (contract — окремим релізом)
+   ✓ quality: збірка
+   ✓ quality: smoke
+   ✓ quality: unit
+   ✓ commits: commitlint (origin/main..audit/task4-destructive-migration)
+   → CI червоний, мердж заблоковано
+
+# Джоба test (npm test у Docker) на гілках, де зламано поведінку:
+== audit/task4-failing-test: npm test exit=1 — Tests 21 failed | 153 passed (174): unit (pointsFor), сценарії §4, E2E «події: очки з seed»
+== audit/task4-destructive-migration: npm test exit=1 — Tests 12 failed | 131 passed | 31 skipped (174): E2E (реєстрація, події, leaderboard), інтеграційний тест старту контейнера

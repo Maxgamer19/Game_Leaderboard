@@ -23,7 +23,7 @@
     "mutation": "bash scripts/mutation-docker.sh",
     "test:smoke": "vitest run --project smoke",
     "check:boundaries": "node scripts/check-boundaries.ts",
-    "verify": "npm run check && npm run typecheck && npm run check:boundaries && npm run build && npm run test:smoke",
+    "verify": "npm run check && npm run typecheck && npm run check:boundaries && npm run check:migrations && npm run build && npm run test:smoke",
     "prepare": "husky || true",
     "demo:hooks": "bash scripts/demo-hooks.sh",
     "test:scenarios": "vitest run test/scenarios",
@@ -34,7 +34,12 @@
     "test:scenarios:memory": "vitest run test/scenarios/memory.test.ts",
     "test:scenarios:pg": "vitest run test/scenarios/postgres.test.ts",
     "demo:db-failure": "bash scripts/demo-db-failure.sh",
-    "demo:weak-tests": "bash scripts/demo-weak-tests.sh"
+    "demo:weak-tests": "bash scripts/demo-weak-tests.sh",
+    "check:migrations": "node scripts/check-migrations.ts",
+    "db:migrate:schema": "node src/shared/db/cli.ts schema",
+    "db:migrate:background": "node src/shared/db/cli.ts background",
+    "staging:check": "bash scripts/staging-check.sh",
+    "demo:ci-audit": "bash scripts/demo-ci-audit.sh"
   },
   "dependencies": {
     "fastify": "^5.4.0",

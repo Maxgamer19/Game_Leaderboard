@@ -1,0 +1,86 @@
+# CD (spec §5, завдання 4): після зеленого CI на push у main — образ у GHCR,
+# деплой на стейдж Render через deploy hook (HTTPS, без SSH і без доступу до БД),
+# очікування /version == SHA, smoke стейджу. Міграції — на старті контейнера (Dockerfile).
+name: CD
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: deploy-staging
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_URL }}
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Ім'я образу (GHCR вимагає нижній регістр)
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "IMAGE=ghcr.io/${owner}/game_leaderboard" >> "$GITHUB_ENV"
+          echo "BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Збірка й публікація образу runtime
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runtime
+          push: true
+          build-args: |
+            GIT_SHA=${{ env.SHA }}
+            BUILT_AT=${{ env.BUILT_AT }}
+          tags: |
+            ${{ env.IMAGE }}:${{ env.SHA }}
+            ${{ env.IMAGE }}:main
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Деплой на Render (deploy hook з imgURL цього SHA)
+        id: deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::RENDER_DEPLOY_HOOK_URL не задано — образ опубліковано, деплой пропущено"
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          img=$(printf '%s' "$IMAGE:$SHA" | jq -sRr @uri)
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "${HOOK}&imgURL=${img}")
+          echo "Render deploy hook → HTTP $status"
+          case "$status" in 200|201|202) ;; *) exit 1 ;; esac
+
+      - name: Очікування /version == SHA і smoke стейджу
+        if: steps.deploy.outputs.skipped != 'true'
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+        run: bash scripts/staging-check.sh "$STAGING_URL" "$SHA"

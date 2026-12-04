@@ -1,6 +1,6 @@
 # spec — Game_Leaderboard
 
-> Оформлено AI з мого опису наміру та відповідей на уточнювальні питання (`ai/task1/`…`ai/task3/`). Рішення — мої. Закрито: [завдання 1](DEFENSE-task1.md), [завдання 2](DEFENSE-task2.md) (його критерії — в історії git).
+> Оформлено AI з мого опису наміру та відповідей на уточнювальні питання (`ai/task1/`…`ai/task4/`). Рішення — мої. Закрито: [завдання 1](DEFENSE-task1.md), [2](DEFENSE-task2.md), [3](DEFENSE-task3.md) (їхні критерії — в історії git).
 
 ## 1. Намір
 Глобальна таблиця лідерів для гри в стилі Backrooms. Гра надсилає **дії гравця** (тип + id), сервер переводить їх в очки за довідниками й показує **топ-10** та **місце гравця**, якщо він не в топ-10. Стек: Node 24, TypeScript strict, Fastify, PostgreSQL 17 (Docker, `localhost:55432`), postgres.js + SQL tagged templates без ORM ([adr/0007](adr/0007-postgres-driver-without-orm.md)).
@@ -64,17 +64,21 @@ erDiagram
 | `POST /players {nickname, apiKey}` | `INSERT players … ON CONFLICT DO NOTHING` (нік або хеш); конфлікт → `SELECT` за ніком | `201 {playerId, nickname}`; той самий нік і ключ → `200` (повтор); нік з іншим ключем → `409 NICKNAME_TAKEN`; ключ уже в іншого ніка → `409 API_KEY_TAKEN` |
 | `POST /events` + `Bearer` `{eventId: uuid, type, monsterId \| levelId: int}` | auth за хешем; очки з `catalog`; **1 транзакція**: `INSERT score_events … ON CONFLICT DO NOTHING` → якщо вставлено, upsert `player_scores` (`+= points`) | `201 {points, totalScore}`; повтор → `200` (знімок `points`, поточний `totalScore`); інше тіло → `409 EVENT_CONFLICT`; `422 UNKNOWN_TARGET`; `401`. Повторна втеча з рівня нараховується |
 | `GET /leaderboard` (+ опц. `Bearer`) | модуль leaderboard — рівно 2 запити: топ-10 `players LEFT JOIN player_scores` з ніками (без N+1); `rank = 1 + count(*)` вищих; з ключем — ще 1 запит auth (`players`), разом 3 | `{top: [{rank, nickname, totalScore}], me \| null}`; `me` — лише з ключем і поза топом; невалідний ключ → `401` |
-| `GET /health` | — | `200` |
+| `GET /health` | — | `200` (неглибокий: процес слухає порт лише після `schema` + `seed`) |
+| `GET /version` | — | `200 {sha, builtAt}` — SHA коміту, з якого зібрано образ (`dev` локально) |
 
 Порядок: `total_score DESC, last_scored_at ASC`; 0 очок — в кінці за `created_at`. Для всіх: невалідний вхід → `400`; БД недоступна після 3 спроб або `statement_timeout` 5 с → `503 DB_UNAVAILABLE`; тіло помилки `{error: {code, message}}`; один глобальний обробник.
 
-## 5. Критерії прийняття (завдання 3)
-- [x] **Unit:** `scores/service.ts` + `catalog/service.ts` на in-memory репо, без HTTP і БД; усі випадки: 401, 422, 201, повтор → 200, 409 для кожної пари типів дії. Покриття цих файлів — 100% гілок і рядків, решти `src/` — ≥ 70% гілок; нижче порогу прогін падає.
-- [x] **Integration:** `PgLeaderboardRepo` на реальному PostgreSQL; дані — лише через репозиторії-власники (`PgPlayersRepo`, `PgScoresRepo`), без сирого SQL у тесті (аудит 1, №2): порядок, нічия за `last_scored_at`, 0 очок у кінці, `rankOf` поза топом, невідомий id → `null`. Сценарії §4 через HTTP (in-process) на memory і PostgreSQL.
-- [x] **E2E:** сервіс — образ із `Dockerfile` (міграції + seed на старті контейнера); тести ходять лише по HTTP на URL контейнера.
-- [x] **`npm test`** — одна команда, усе в Docker (`docker-compose.test.yml`, проєкт `leaderboard_test`, порт 55442, БД у tmpfs, Node 24 з образу): збірка → БД → сервіс → unit + integration + E2E + покриття → `down -v` навіть при падінні.
-- [x] **`npm run mutation`** — Stryker лише на файлах unit-модуля, у Docker, `break: 90`; `docs/mutation-report.md` класифікує кожного вижилого мутанта: реальна прогалина / еквівалентний / прийнятний.
-- [x] **Аудит:** топ-3 «зелені тести не ловлять реальний баг» — обираю я зі списку кандидатів; для кожного — тест, що падав би до підсилення (`docs/audit-task3.md`).
-- [x] Нестабільний тест — це баг: `uuidv7()` з однаковою мс дає зростаючі id (unit-тест падає на старій реалізації); 5 повних прогонів `npm test` поспіль — зелені.
-- [x] pre-push: + `test:unit` (без Docker). ADR на інструменти тестування ([adr/0011](adr/0011-tests-in-docker-and-mutation-scope.md)).
-- [ ] `DEFENSE-task3.md` — пишу я.
+## 5. CI/CD і критерії прийняття (завдання 4)
+**CI** (GitHub Actions, `.github/workflows/ci.yml`, на PR у `main` і push у `main`) — ті самі команди, що хуки й `npm test`, обов'язкові для мерджа:
+`quality` (`biome ci`, `typecheck`, `check:boundaries`, `check:migrations`, `build`, `test:smoke`, `test:unit`) · `commits` (commitlint кожного коміту PR) · `test` (`npm test` у Docker) · `mutation` (`npm run mutation`).
+**Мердж:** ruleset на `main` — лише через PR, 4 перевірки зелені, 0 апрувів (автор один), без force-push і видалення, без обходу (і для адміна); метод — лише merge commit.
+**CD** (`cd.yml`, після зеленого CI на push у `main`): образ `runtime` з `GIT_SHA` → `ghcr.io/maxgamer19/game_leaderboard:<sha>` (публічний) → deploy hook Render з `imgURL` цього тегу → чекати `/version == sha` → smoke (`/health`, `/leaderboard`). Стейдж: Render Free (Frankfurt, image-backed, health check `/health`) + Neon Free (direct-з'єднання). Раннер CI **не має** доступу до БД і SSH ([adr/0012](adr/0012-staging-render-neon.md)).
+
+- [x] **Старт контейнера** (однаково для staging і prod): `schema` (`lock_timeout` 5 с, `statement_timeout` 60 с) → `seed` → `listen`; `data` → `indexes` — у фоні після `listen` окремим бізнес-процесом (свій `bpId`, своє з'єднання без `statement_timeout`); збій фону логується й не валить сервіс.
+- [x] **Індекси:** один файл — один `CREATE [UNIQUE] INDEX CONCURRENTLY IF NOT EXISTS <name>`, поза транзакцією, під сесійним advisory lock; INVALID-індекс після перерваної побудови видаляється й будується знову (тест на реальній БД). `0001` застосовано до завдання 4 без `CONCURRENTLY` — лишається як є (checksum), виняток явно в перевірці.
+- [x] **Blue-green:** трафік на нову версію — лише після `/health` (Render); до того працює стара. Тому `check:migrations` валить CI, якщо в `schema/` є `DROP`/`RENAME`/`ALTER … TYPE`/`SET NOT NULL`/`TRUNCATE`/`CREATE INDEX`, у `data/`/`seed/` — DDL, в `indexes/` — не формат вище. Contract-міграції — поза обсягом (окремий реліз після зникнення старої версії).
+- [x] `/version` → SHA з образу; E2E перевіряє його на контейнері з `Dockerfile`.
+- [ ] **Аудит:** 4 навмисно зламані PR (формат, тест, неконвенційний коміт через `--no-verify`, руйнівна міграція) → CI червоний, «Merging is blocked»; скріни — мої (`docs/audit-task4.md`).
+- [ ] Докази: посилання на прогони CI/CD, `curl <staging>/version` = SHA мерджа (`docs/evidence/`). ADR на інструменти CI/CD і хостинг.
+- [ ] `DEFENSE-task4.md` — пишу я.
