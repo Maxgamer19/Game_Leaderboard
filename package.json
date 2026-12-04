@@ -37,7 +37,8 @@
     "demo:weak-tests": "bash scripts/demo-weak-tests.sh",
     "check:migrations": "node scripts/check-migrations.ts",
     "db:migrate:schema": "node src/shared/db/cli.ts schema",
-    "db:migrate:background": "node src/shared/db/cli.ts background"
+    "db:migrate:background": "node src/shared/db/cli.ts background",
+    "staging:check": "bash scripts/staging-check.sh"
   },
   "dependencies": {
     "fastify": "^5.4.0",

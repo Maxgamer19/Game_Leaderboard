@@ -20,6 +20,8 @@ RUN npm run build
 
 # Продакшн-образ: без dev-залежностей і без src/
 FROM base AS runtime
+# Пакет у GHCR прив'язується до репозиторію (видимість, посилання на код)
+LABEL org.opencontainers.image.source=https://github.com/Maxgamer19/Game_Leaderboard
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY --from=build /app/dist ./dist

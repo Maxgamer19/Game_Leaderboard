@@ -1,0 +1,94 @@
+# CI (spec §5, завдання 4): ті самі перевірки, що git-хуки й `npm test`.
+# Імена джобів — обов'язкові статус-перевірки ruleset на main: quality, commits, test, mutation.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality:
+    name: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Формат + лінт (Biome)
+        run: npx biome ci --reporter=github .
+      - name: Типи
+        run: npm run typecheck
+      - name: Межі модулів (spec §2)
+        run: npm run check:boundaries
+      - name: Міграції лише розширяючі (blue-green)
+        run: npm run check:migrations
+      - name: Збірка
+        run: npm run build
+      - name: Smoke
+        run: npm run test:smoke
+      - name: Unit (без Docker)
+        run: npm run test:unit
+
+  commits:
+    name: commits
+    # Коміти PR; merge-коміти GitHub («Merge pull request #…») commitlint пропускає сам
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Conventional Commits (кожен коміт PR)
+        run: >-
+          npx commitlint --verbose
+          --from ${{ github.event.pull_request.base.sha }}
+          --to ${{ github.event.pull_request.head.sha }}
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: npm test — усе в Docker (Postgres, сервіс з Dockerfile, unit/integration/E2E, покриття)
+        run: npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: reports/coverage
+          if-no-files-found: ignore
+
+  mutation:
+    name: mutation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Stryker на unit-модулі (break 90), у Docker
+        run: npm run mutation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-report
+          path: reports/mutation
+          if-no-files-found: ignore
