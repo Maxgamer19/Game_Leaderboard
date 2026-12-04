@@ -3,7 +3,7 @@
 [![CI](https://github.com/Maxgamer19/Game_Leaderboard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Maxgamer19/Game_Leaderboard/actions/workflows/ci.yml) [![CD](https://github.com/Maxgamer19/Game_Leaderboard/actions/workflows/cd.yml/badge.svg)](https://github.com/Maxgamer19/Game_Leaderboard/actions/workflows/cd.yml)
 
 **Стейдж:** https://game-leaderboard-staging.onrender.com ([`/version`](https://game-leaderboard-staging.onrender.com/version) — SHA задеплоєного коміту; безкоштовний інстанс прокидається ~1 хв)
-This is leaderboard for my future game in a style of Backrooms.
+This is the leaderboard for my future game in a style of Backrooms.
 System will use score to place player in right positions and they will see then who is in top. 
 Score is accrued from different actions and game sends player actions to the server
 The player will see top 10 people and him in the bottom if he is not included in first 10.Game is still not released and temporarily there will not be anti-cheat against hackers that want manipulate leaderboard.
