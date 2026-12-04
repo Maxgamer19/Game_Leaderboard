@@ -34,7 +34,9 @@
     "test:scenarios:memory": "vitest run test/scenarios/memory.test.ts",
     "test:scenarios:pg": "vitest run test/scenarios/postgres.test.ts",
     "demo:db-failure": "bash scripts/demo-db-failure.sh",
-    "demo:weak-tests": "bash scripts/demo-weak-tests.sh"
+    "demo:weak-tests": "bash scripts/demo-weak-tests.sh",
+    "db:migrate:schema": "node src/shared/db/cli.ts schema",
+    "db:migrate:background": "node src/shared/db/cli.ts background"
   },
   "dependencies": {
     "fastify": "^5.4.0",

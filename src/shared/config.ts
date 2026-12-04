@@ -6,6 +6,8 @@ export interface Config {
   readonly logLevel: string;
   readonly storage: StorageKind;
   readonly databaseUrl: string;
+  /** `data` → `indexes` у фоні після `listen` (spec §5); `BACKGROUND_MIGRATIONS=off` — вимкнути. */
+  readonly backgroundMigrations: boolean;
 }
 
 /** Локальна БД з docker-compose.yml (spec §5); на стейджі/проді задається `DATABASE_URL`. */
@@ -30,5 +32,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     logLevel: env.LOG_LEVEL ?? 'info',
     storage,
     databaseUrl: loadDatabaseUrl(env),
+    backgroundMigrations: env.BACKGROUND_MIGRATIONS !== 'off',
   };
 }

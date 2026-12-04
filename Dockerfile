@@ -26,6 +26,7 @@ COPY --from=build /app/dist ./dist
 COPY migrations ./migrations
 USER node
 EXPOSE 3000
-# Міграції (schema → data → indexes) і seed на старті контейнера, далі сервіс.
-# Розділення кроків і blue-green — завдання 4.
-CMD ["sh", "-c", "node dist/shared/db/cli.js migrate && node dist/shared/db/cli.js seed && exec node dist/server.js"]
+# Старт однаковий для staging і prod (spec §5, adr/0013):
+#   schema (lock_timeout 5 с) → seed → listen; data → indexes — у фоні вже після listen,
+#   тож довгий індекс не тримає health check і не дає циклу «таймаут → рестарт».
+CMD ["sh", "-c", "node dist/shared/db/cli.js schema && node dist/shared/db/cli.js seed && exec node dist/server.js"]
