@@ -12,7 +12,7 @@ const storage: Storage =
   config.storage === 'postgres'
     ? { kind: 'postgres', sql: createPool(config.databaseUrl) }
     : { kind: 'memory', store: createMemoryStore() };
-const app = buildApp({ logLevel: config.logLevel, storage });
+const app = buildApp({ logLevel: config.logLevel, storage, version: config.version });
 let background: BackgroundMigrations | null = null;
 
 /** Зупинка — окремий бізнес-процес зі своїм bpId. */

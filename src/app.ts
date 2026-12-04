@@ -6,6 +6,7 @@ import { playersRoutes } from './modules/players/http.ts';
 import { createPlayersModule } from './modules/players/index.ts';
 import { scoresRoutes } from './modules/scores/http.ts';
 import { createScoresModule } from './modules/scores/index.ts';
+import type { VersionInfo } from './shared/config.ts';
 import { currentContext, setRootLogger } from './shared/context.ts';
 import { enableQueryLogging } from './shared/db/query-log.ts';
 import { bearerAuth } from './shared/http/auth.ts';
@@ -19,10 +20,12 @@ export interface AppOptions {
   readonly storage: Storage;
   /** Куди писати логи (тести перехоплюють рядки); за замовчуванням stdout. */
   readonly logStream?: { write(line: string): void };
+  /** Для `GET /version`; за замовчуванням `dev` (тести, локальний запуск). */
+  readonly version?: VersionInfo;
 }
 
 /** Точка складання (composition root): лише тут модулі з'єднуються між собою. */
-export function buildApp({ logLevel, storage, logStream }: AppOptions): FastifyInstance {
+export function buildApp({ logLevel, storage, logStream, version }: AppOptions): FastifyInstance {
   const app = Fastify({
     logger: {
       level: logLevel,
@@ -48,7 +51,7 @@ export function buildApp({ logLevel, storage, logStream }: AppOptions): FastifyI
 
   registerRequestContext(app, storage.kind === 'postgres' ? storage.sql : null);
   registerErrorHandler(app);
-  app.register(healthRoutes);
+  app.register(healthRoutes, { version: version ?? { sha: 'dev', builtAt: null } });
   app.register(playersRoutes, { players });
   app.register(scoresRoutes, {
     scores,

@@ -54,6 +54,15 @@ describe('E2E: ігрова сесія через HTTP до контейнера
     expect(response.status).toBe(200);
   });
 
+  it('/version → SHA, зашитий в образ під час збірки (spec §5)', async () => {
+    const response = await call('GET', '/version');
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      sha: process.env.E2E_EXPECTED_SHA ?? 'dev',
+      builtAt: expect.any(String),
+    });
+  });
+
   it('реєстрація двох гравців; повтор того самого запиту → 200 з тим самим playerId', async () => {
     const first = await call('POST', '/players', { body: hero });
     expect(first.status).toBe(201);

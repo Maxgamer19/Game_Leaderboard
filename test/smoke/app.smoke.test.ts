@@ -25,6 +25,13 @@ describe('smoke', () => {
     expect(await response.json()).toEqual({ status: 'ok' });
   });
 
+  it('GET /version → 200 {sha: "dev"} без зашитої версії', async () => {
+    const response = await fetch(`${baseUrl}/version`);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ sha: 'dev', builtAt: null });
+  });
+
   it.each([
     ['POST', '/players', 400],
     ['POST', '/events', 401],

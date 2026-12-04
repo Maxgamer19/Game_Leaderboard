@@ -23,7 +23,10 @@ services:
 
   # Сервіс для E2E — той самий runtime-образ, що піде на стейдж
   app:
-    build: { context: ., target: runtime }
+    build:
+      context: .
+      target: runtime
+      args: { GIT_SHA: e2e-test-sha, BUILT_AT: "2026-12-04T00:00:00Z" }
     environment:
       DATABASE_URL: *admin-db
       LOG_LEVEL: warn
@@ -41,6 +44,7 @@ services:
     environment:
       DATABASE_URL: *admin-db
       E2E_BASE_URL: http://app:3000
+      E2E_EXPECTED_SHA: e2e-test-sha
     volumes:
       - ./reports:/app/reports
     depends_on:

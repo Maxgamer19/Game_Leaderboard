@@ -24,6 +24,10 @@ COPY package.json package-lock.json .npmrc ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY migrations ./migrations
+# Версія для GET /version (spec §5): CD передає SHA коміту; локально — dev
+ARG GIT_SHA=dev
+ARG BUILT_AT=
+ENV GIT_SHA=$GIT_SHA BUILT_AT=$BUILT_AT
 USER node
 EXPOSE 3000
 # Старт однаковий для staging і prod (spec §5, adr/0013):

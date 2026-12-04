@@ -8,6 +8,17 @@ export interface Config {
   readonly databaseUrl: string;
   /** `data` → `indexes` у фоні після `listen` (spec §5); `BACKGROUND_MIGRATIONS=off` — вимкнути. */
   readonly backgroundMigrations: boolean;
+  readonly version: VersionInfo;
+}
+
+/** Зашивається в образ під час збірки (`--build-arg GIT_SHA=…`), віддає `GET /version`. */
+export interface VersionInfo {
+  readonly sha: string;
+  readonly builtAt: string | null;
+}
+
+export function loadVersion(env: NodeJS.ProcessEnv = process.env): VersionInfo {
+  return { sha: env.GIT_SHA || 'dev', builtAt: env.BUILT_AT || null };
 }
 
 /** Локальна БД з docker-compose.yml (spec §5); на стейджі/проді задається `DATABASE_URL`. */
@@ -33,5 +44,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     storage,
     databaseUrl: loadDatabaseUrl(env),
     backgroundMigrations: env.BACKGROUND_MIGRATIONS !== 'off',
+    version: loadVersion(env),
   };
 }
