@@ -12,3 +12,6 @@
 - Щоб два файли не розійшлися (інакше ключі на стейджі не збіглися б з тими, що відтворює k6), — `test/unit/seed-neon.test.ts`.
 - Перевірено локально на чистому Postgres 17 зі схемою: два запуски поспіль → `100000 / 90000`, без дублів (~7 с); ключ `load000123` у БД = `sha256` ключа, який виводить k6.
 - `docs/staging-setup.md`, етап 9 — обидва способи, з позначкою, що я засіяв через SQL Editor.
+
+## Результат на стейджі
+Засіяв я сам через Neon SQL Editor 2026-12-11, до мерджа task5 (проєкт `game-leaderboard`, гілка `production`, база `neondb`): 7 запитів, перевірка — `load_players = 100000`, `load_with_scores = 90000`, `rank_index = ще немає (з'явиться після деплою task5)`. Скрін: [`docs/evidence/staging-seed-neon.png`](../../docs/evidence/staging-seed-neon.png).

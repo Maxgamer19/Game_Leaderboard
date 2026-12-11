@@ -76,6 +76,7 @@
 1. Neon → проєкт `game-leaderboard` → **SQL Editor**, база `neondb` (та сама, що в `DATABASE_URL` Render).
 2. Відкрити [`load/seed-neon.sql`](../load/seed-neon.sql), скопіювати **цілком**, вставити → **Run** (локально на Postgres 17 — ~7 с; на Neon Free може бути довше).
 3. Останній результат — рядок перевірки: `load_players = 100000`, `load_with_scores = 90000`, `rank_index = ще немає (з'явиться після деплою task5)` (після деплою — `valid`).
+   Мій засів 2026-12-11 (до мерджа): `100000 | 90000 | ще немає…` — скрін [`docs/evidence/staging-seed-neon.png`](evidence/staging-seed-neon.png).
 4. Файл — той самий `load/seed.sql` з `:players = 100000` і без змінних psql; що вони не розійшлися, перевіряє `test/unit/seed-neon.test.ts`.
 
 ## Етап 10. PR і мердж
