@@ -1,0 +1,12 @@
+ calls | total_ms | mean_ms | pct  | rows |                                                     query                                                      
+-------+----------+---------+------+------+----------------------------------------------------------------------------------------------------------------
+   365 |    25330 |   69.40 | 57.4 | 3650 | SELECT p.id AS player_id, p.nickname, coalesce(s.total_score, $2) AS total_score FROM players p LEFT JOIN play
+   181 |    18660 |  103.09 | 42.3 |  181 | WITH ranked AS ( SELECT p.id, coalesce(s.total_score, $2) AS total, coalesce(s.last_scored_at, p.created_at) A
+   208 |       70 |    0.34 |  0.2 |  208 | INSERT INTO score_events (id, player_id, event_id, type, monster_id, level_id, points) VALUES ($1, $2, $3, $4,
+   389 |       38 |    0.10 |  0.1 |  389 | SELECT id, nickname FROM players WHERE api_key_hash = $1
+   208 |       30 |    0.15 |  0.1 |  208 | INSERT INTO player_scores (player_id, total_score, last_scored_at) VALUES ($1, $2, now()) ON CONFLICT (player_
+    28 |        9 |    0.33 |  0.0 |   28 | INSERT INTO players (id, nickname, nickname_norm, api_key_hash) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING
+   185 |        9 |    0.05 |  0.0 |  185 | SELECT points FROM monsters WHERE id = $1
+    23 |        1 |    0.04 |  0.0 |   23 | SELECT points FROM levels WHERE id = $1
+(8 rows)
+
