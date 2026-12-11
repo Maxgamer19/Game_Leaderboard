@@ -8,8 +8,12 @@
  *  4. src/shared/ не імпортує модулі; app.ts/server.ts (точку складання) не імпортує ніхто.
  *  5. index.ts модуля — доменний контракт: ні прямо, ні транзитивно не залежить від fastify.
  *  6. http.ts модуля (HTTP-маршрути) імпортує лише точка складання (app.ts).
- *  7. SQL і транзакції — лише в репозиторіях: пакет `postgres` і src/shared/db/ імпортують
- *     лише `*.pg.ts`, src/shared/ і точка складання (завдання 2, spec §2/§5).
+ *  7. SQL і транзакції — лише в репозиторіях: пакет `postgres`, src/shared/db/ і SQL-реалізація
+ *     бібліотеки (`@game-leaderboard/ranking/pg`) імпортують лише `*.pg.ts`, src/shared/ і точка
+ *     складання (завдання 2, spec §2/§5).
+ *  8. Бібліотеки packages/<p>/src (завдання 5, adr/0017): не виходять за межі свого src/
+ *     (зокрема не імпортують застосунок); ядро не імпортує реалізацій (LIBRARY_ADAPTERS) і драйвер БД;
+ *     зовнішні пакети — лише дозволені для конкретної реалізації; HTTP-фреймворк — ніде.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -21,6 +25,13 @@ export const MODULE_DEPS: Readonly<Record<string, readonly string[]>> = {
   catalog: [],
   scores: ['catalog', 'players'],
   leaderboard: ['players'],
+};
+
+/** Реалізації порту в бібліотеках і зовнішні пакети, які їм дозволено (решта файлів — ядро). */
+export const LIBRARY_ADAPTERS: Readonly<
+  Record<string, Readonly<Record<string, readonly string[]>>>
+> = {
+  ranking: { 'pg.ts': ['postgres'], 'memory.ts': [] },
 };
 
 type Location =
@@ -37,7 +48,7 @@ interface ImportRef {
 }
 
 const HTTP_FRAMEWORK_RE = /^(?:fastify|@fastify\/)/;
-const DB_DRIVER_RE = /^postgres(?:\/|$)/;
+const DB_DRIVER_RE = /^(?:postgres(?:\/|$)|@game-leaderboard\/ranking\/pg$)/;
 const IMPORT_RE =
   /(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)|import\s*['"]([^'"]+)['"]/g;
 
@@ -168,17 +179,67 @@ export function checkBoundaries(srcDir: string): string[] {
   return violations;
 }
 
+export function checkLibrary(name: string, libSrcDir: string): string[] {
+  const violations: string[] = [];
+  const adapters = LIBRARY_ADAPTERS[name] ?? {};
+  const show = (file: string): string => relative(resolve(libSrcDir, '..', '..', '..'), file);
+  const files = readdirSync(libSrcDir, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.ts'))
+    .map((file) => join(libSrcDir, file));
+  for (const file of files) {
+    const own = relative(libSrcDir, file).split(sep).join('/');
+    const isAdapter = own in adapters;
+    for (const ref of parseImports(file)) {
+      const where = `${show(file)}:${ref.line}`;
+      if (ref.target === null) {
+        if (ref.specifier.startsWith('node:')) continue;
+        const allowed = adapters[own] ?? [];
+        if (HTTP_FRAMEWORK_RE.test(ref.specifier) || !allowed.includes(ref.specifier)) {
+          violations.push(
+            `${where} — бібліотека ${name}: зовнішній імпорт '${ref.specifier}' не дозволений для ${own}`,
+          );
+        }
+        continue;
+      }
+      const target = relative(libSrcDir, ref.target);
+      if (target.startsWith('..')) {
+        violations.push(
+          `${where} — бібліотека ${name} імпортує поза своїм src/: '${ref.specifier}'`,
+        );
+      } else if (!isAdapter && target.split(sep).join('/') in adapters) {
+        violations.push(
+          `${where} — ядро бібліотеки ${name} не знає реалізацій ('${ref.specifier}')`,
+        );
+      }
+    }
+  }
+  return violations;
+}
+
 const isEntryPoint =
   process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isEntryPoint) {
   const srcDir = resolve(import.meta.dirname, '..', 'src');
-  const violations = checkBoundaries(srcDir);
+  const packagesDir = resolve(import.meta.dirname, '..', 'packages');
+  const libraries = existsSync(packagesDir)
+    ? readdirSync(packagesDir, { withFileTypes: true }).filter((entry) => entry.isDirectory())
+    : [];
+  const violations = [
+    ...checkBoundaries(srcDir),
+    ...libraries
+      .map((entry) => entry.name)
+      .filter((name) => !(name in LIBRARY_ADAPTERS))
+      .map((name) => `packages/${name} — бібліотека не описана в LIBRARY_ADAPTERS (spec §5)`),
+    ...libraries.flatMap((entry) => checkLibrary(entry.name, join(packagesDir, entry.name, 'src'))),
+  ];
   if (violations.length > 0) {
     console.error(`✗ Порушення меж модулів (${violations.length}):`);
     for (const violation of violations) console.error(`  ${violation}`);
     process.exitCode = 1;
   } else {
-    console.log('✓ Межі модулів відповідають spec §2');
+    console.log(
+      '✓ Межі модулів відповідають spec §2; бібліотеки packages/ не знають застосунку, ядро — реалізацій',
+    );
   }
 }

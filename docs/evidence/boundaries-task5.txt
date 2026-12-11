@@ -1,0 +1,12 @@
+$ # навмисно: ядро імпортує ./pg.ts, застосунок і postgres; index.ts модуля — SQL-реалізацію
+$ npm run check:boundaries
+✗ Порушення меж модулів (4):
+  src/modules/leaderboard/index.ts:35 — SQL лише в *.pg.ts (імпорт '@game-leaderboard/ranking/pg')
+  packages/ranking/src/index.ts:87 — ядро бібліотеки ranking не знає реалізацій ('./pg.ts')
+  packages/ranking/src/index.ts:88 — бібліотека ranking імпортує поза своїм src/: '../../../src/shared/context.ts'
+  packages/ranking/src/index.ts:89 — бібліотека ranking: зовнішній імпорт 'postgres' не дозволений для index.ts
+exit=1
+$ # після відкату
+$ npm run check:boundaries
+✓ Межі модулів відповідають spec §2; бібліотеки packages/ не знають застосунку, ядро — реалізацій
+exit=0

@@ -1,0 +1,41 @@
+{
+  "name": "@game-leaderboard/ranking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Рейтинг гравців: типізований контракт, сервіс «топ + моє місце», реалізації для PostgreSQL і пам'яті (DI)",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./pg": {
+      "source": "./src/pg.ts",
+      "types": "./dist/pg.d.ts",
+      "default": "./dist/pg.js"
+    },
+    "./memory": {
+      "source": "./src/memory.ts",
+      "types": "./dist/memory.d.ts",
+      "default": "./dist/memory.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "peerDependencies": {
+    "postgres": "^4.2.0"
+  },
+  "peerDependenciesMeta": {
+    "postgres": {
+      "optional": true
+    }
+  }
+}

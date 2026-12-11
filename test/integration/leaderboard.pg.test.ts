@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ScoredAction } from '../../src/modules/catalog/index.ts';
-import { PgLeaderboardRepo } from '../../src/modules/leaderboard/repo.pg.ts';
+import { pgRankingStore } from '../../src/modules/leaderboard/store.pg.ts';
 import { PgPlayersRepo } from '../../src/modules/players/repo.pg.ts';
 import { PgScoresRepo } from '../../src/modules/scores/repo.pg.ts';
 import { runInContext } from '../../src/shared/context.ts';
@@ -10,7 +10,8 @@ import { uuidv7 } from '../../src/shared/uuid.ts';
 import { createTestDatabase, type TestDatabase } from '../scenarios/harness.ts';
 
 /**
- * Інтеграційний тест запиту leaderboard на реальному PostgreSQL (spec §5; аудит завдання 1, №2).
+ * Інтеграційний тест SQL рейтингу (бібліотека `@game-leaderboard/ranking/pg`, завдання 5) на реальному
+ * PostgreSQL (аудит завдання 1, №2).
  *
  * leaderboard ЧИТАЄ чужі таблиці `players` і `player_scores`. Дані тут пишуть лише
  * репозиторії-власники (`PgPlayersRepo`, `PgScoresRepo`) — без сирого SQL у тесті. Тож
@@ -19,7 +20,8 @@ import { createTestDatabase, type TestDatabase } from '../scenarios/harness.ts';
  */
 
 let database: TestDatabase;
-const leaderboard = new PgLeaderboardRepo();
+/** Реалізація з бібліотеки, зібрана застосунком (пул із контексту, ретраї) — як у продакшні. */
+const leaderboard = pgRankingStore();
 const players = new PgPlayersRepo();
 const scores = new PgScoresRepo();
 const ids = new Map<string, string>();
@@ -79,7 +81,7 @@ const EXPECTED = [
   { rank: 6, nickname: 'Zero2', totalScore: 0 },
 ];
 
-describe('PgLeaderboardRepo на реальному PostgreSQL', () => {
+describe('@game-leaderboard/ranking/pg на реальному PostgreSQL', () => {
   it('top: очки DESC; нічия — хто раніше набрав; 0 очок — у кінці за реєстрацією; нік як введено', async () => {
     const top = await inDb(() => leaderboard.top(10));
 
