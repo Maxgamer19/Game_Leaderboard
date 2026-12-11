@@ -59,7 +59,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD/load/k6:/scripts:ro" -v "$PWD/reports/load:/out" \
             -e BASE_URL="$STAGING_URL" -e MIX=read -e RPS="$RPS" -e DURATION="$DURATION" -e RUN=run-1 \
-            -e PLAYERS grafana/k6:latest run --quiet /scripts/typical.js
+            -e PLAYERS grafana/k6:latest run --quiet /scripts/typical.js 2>&1 | tee reports/load/k6.log
 
       - name: Зведення в Summary
         run: |
@@ -68,6 +68,17 @@ jobs:
             echo "## Стейдж: $STAGING_URL — $RPS RPS × $DURATION, лише читання"
             node scripts/perf-summary.ts load reports/load
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Викиди — повільні (> 2 с) і помилкові запити
+        run: |
+          {
+            echo '## Викиди (> 2 с або неочікуваний статус)'
+            echo 'requestId є → відповів наш сервіс (шукати в логах Render); немає → проксі Render / обрив.'
+            echo '```'
+            found=$(grep -o 'slow-or-failed {.*}' reports/load/k6.log | sed 's/\\"/"/g' || true)
+            echo "${found:-немає}"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Аудит завдання 5: звідки час на стейджі — мережа від раннера чи сервер. /health нічого не робить.
       - name: Розбивка часу з раннера (мережа vs сервер)
