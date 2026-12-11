@@ -39,7 +39,9 @@
     "db:migrate:schema": "node src/shared/db/cli.ts schema",
     "db:migrate:background": "node src/shared/db/cli.ts background",
     "staging:check": "bash scripts/staging-check.sh",
-    "demo:ci-audit": "bash scripts/demo-ci-audit.sh"
+    "demo:ci-audit": "bash scripts/demo-ci-audit.sh",
+    "load": "bash scripts/load.sh",
+    "profile": "bash scripts/profile.sh"
   },
   "dependencies": {
     "fastify": "^5.4.0",
