@@ -40,7 +40,7 @@ psql_load -P pager=off -c "
 
 echo "▶ EXPLAIN (ANALYZE, BUFFERS)"
 psql_load -P pager=off -f - < load/explain.sql > reports/profile/explain.txt
-grep -E '^===|Execution Time|Seq Scan|Index|Sort Method|temp' reports/profile/explain.txt || true
+grep -E '^===|Execution Time|Seq Scan|Index|Sort Method|temp|Heap Fetches' reports/profile/explain.txt || true
 
 echo "▶ зупинка сервісу (SIGTERM → V8 записує профіль)"
 docker compose stop app >/dev/null
