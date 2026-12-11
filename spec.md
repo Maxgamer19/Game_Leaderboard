@@ -23,14 +23,14 @@ erDiagram
   monsters |o--o{ score_events : kills
   levels |o--o{ score_events : escapes
 ```
-`id` — UUIDv7; ключ — SHA-256; `score_events` унікальні за `(player_id, event_id)`, `points` — знімок; очки лише ростуть. Схема — `migrations/`.
+`id` — UUIDv7, монотонний: порядок `id` = порядок реєстрації; ключ — SHA-256; `score_events` унікальні за `(player_id, event_id)`, `points` — знімок; рядок `player_scores` — з першою подією, тож `total_score ≥ 1`; очки лише ростуть. Схема — `migrations/`.
 
 ## 4. Сценарії
 | Вхід | Відповідь |
 |---|---|
 | `POST /players {nickname, apiKey}` | `201`; повтор `200`; `409` |
 | `POST /events` + `Bearer` | 1 транзакція; `201`; повтор `200`; `409`/`422`/`401` |
-| `GET /leaderboard` (+ `Bearer`) | `{top, me}`, порядок `total DESC, last_scored_at ASC` |
+| `GET /leaderboard` (+ `Bearer`) | `{top, me}`, порядок `total DESC, last_scored_at, id`; 0 очок — у кінці за `id` |
 | `GET /` | сторінка топ-10 (HTML + JS `fetch`) |
 | `GET /health`, `/version` | `200`; `{sha, builtAt}` |
 
@@ -42,7 +42,7 @@ erDiagram
 - [ ] `npm run load` — сам піднімає БД, seed, сервіс, k6; друкує `/version`, p50/p95/p99 і помилки по сценарію, розкид повторів.
 - [ ] `npm run profile` — `--cpu-prof`: CPU vs очікування, топ функцій; RSS; `pg_stat_statements`; `EXPLAIN (ANALYZE, BUFFERS)` гарячих запитів.
 - [x] Модуль для бібліотеки обрано **за цифрами**: `leaderboard` — 99.7% часу БД (`docs/perf-task5.md` §1).
-- [ ] Рейтинг за індексом: топ — з `player_scores` по `(total_score DESC, last_scored_at, player_id)`, гравці з 0 очок — лише якщо топ < 10; місце — `count` по діапазону індексу; порядок §4 не змінюється. Нові індекси — `CONCURRENTLY`; без кешу. Повторний замір: p95 обох `GET /leaderboard` ≤ 30 мс на 10 RPS, 20 RPS без пропусків.
+- [ ] Рейтинг за індексом: топ — з `player_scores` по `(total_score DESC, last_scored_at, player_id)`, гравці з 0 очок — лише якщо топ < 10; місце — лише `count` по діапазонах індексів (для 0 очок — за `id`, без JOIN). Нові індекси — `CONCURRENTLY`; без кешу. Повторний замір: p95 обох `GET /leaderboard` ≤ 30 мс на 10 RPS, 20 RPS без пропусків.
 - [ ] `packages/ranking` (npm workspace): ядро `.` — типізований контракт і сервіс з портом `RankingStore`; реалізації `./pg`, `./memory`; БД, ретраї, гравець, логер — через DI від застосунку; ядро не імпортує реалізацій, пакет — `src/` (`check:boundaries`); тести; збирається в CI й образі.
 - [ ] Lighthouse (mobile) сторінки до/після; Performance і Accessibility ≥ 90, CLS < 0.1.
 - [ ] Контрольний прогін на стейджі (ручний workflow, лише читання), `/version` = SHA мерджа.
