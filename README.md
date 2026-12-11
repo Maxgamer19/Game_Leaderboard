@@ -63,7 +63,7 @@ npm run profile    # те саме під node --cpu-prof + pg_stat_statements +
 | `npm run load` | **завдання 5**: окреме середовище в Docker (Postgres 17 у tmpfs на 55452, сервіс 1 CPU / 512 МБ, k6) → seed 100 тис. гравців → прогрів → 3 × 60 с на 10 RPS → медіана й розкид p50/p95/p99 по видах запитів, `/version`. Параметри `RPS`, `RUNS`, `DURATION`, `PLAYERS`, `KEEP=1` |
 | `npm run profile` | те саме, 1 прогін під `node --cpu-prof`: CPU vs очікування, топ функцій, RAM/CPU контейнерів, `pg_stat_statements`, `EXPLAIN (ANALYZE, BUFFERS)` ([adr/0016](adr/0016-load-profile-local-docker-k6.md)) |
 | `npm run lighthouse -- <url> [мітка]` | Lighthouse (mobile) сторінки топ-10, потрібен локальний Chrome |
-| `npm run load:seed:staging -- "<url БД>"` | ті самі 100 тис. гравців у БД стейджу — запускаю сам, не CI |
+| `npm run load:seed:staging -- "<url БД>"` | ті самі 100 тис. гравців у БД стейджу — запускаю сам, не CI; без Docker — [`load/seed-neon.sql`](load/seed-neon.sql) у Neon SQL Editor |
 | `npm run demo:db-failure` | демо: зупинка БД → `503`, підйом → `201` без рестарту, старт без БД → exit 1 ([вивід](docs/evidence/db-failure.txt)) |
 | `npm run demo:weak-tests` | аудит 3: навмисні баги, які старі тести пропускають, а нові ловлять ([вивід](docs/evidence/weak-tests-demo.txt)) |
 | `npm run demo:hooks` | демо: хуки блокують брудні коміти й push ([вивід](docs/evidence/hook-demo.txt)) |

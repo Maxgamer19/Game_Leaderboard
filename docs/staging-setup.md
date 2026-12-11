@@ -65,10 +65,18 @@
 3. Нових секретів завдання 5 не потребує: workflow «Staging load» ходить лише по HTTP на `STAGING_URL`.
 
 ## Етап 9. Дані для замірів на стейджі (зі своєї машини, до мерджа)
-Раннер CI не має доступу до БД — сідую сам. Потрібен Docker (psql береться з образу).
+Раннер CI не має доступу до БД — сідую сам. Обидва способи дають ті самі 100 000 гравців (ключі, як у k6); повторний запуск нічого не дублює.
+
+**Основний спосіб — скрипт (потрібен Docker, psql береться з образу):**
 1. Neon → проєкт `game-leaderboard` → **Connect** → Connection pooling **вимкнено** → скопіювати рядок (`…eu-central-1.aws.neon.tech/neondb?sslmode=require…`).
-2. `npm run load:seed:staging -- "<рядок з Neon>"` (лапки обов'язкові). Очікувано: `гравців load*: 100000` і `індекс рейтингу: ще немає (з'явиться після деплою task5)`. Повторний запуск нічого не дублює.
+2. `npm run load:seed:staging -- "<рядок з Neon>"` (лапки обов'язкові). Очікувано: `гравців load*: 100000` і `індекс рейтингу: ще немає (з'явиться після деплою task5)`.
 3. Рядок з паролем нікуди не комітити й не вставляти в GitHub.
+
+**Без Docker — Neon SQL Editor (так засіяв я: Docker у мене немає):**
+1. Neon → проєкт `game-leaderboard` → **SQL Editor**, база `neondb` (та сама, що в `DATABASE_URL` Render).
+2. Відкрити [`load/seed-neon.sql`](../load/seed-neon.sql), скопіювати **цілком**, вставити → **Run** (локально на Postgres 17 — ~7 с; на Neon Free може бути довше).
+3. Останній результат — рядок перевірки: `load_players = 100000`, `load_with_scores = 90000`, `rank_index = ще немає (з'явиться після деплою task5)` (після деплою — `valid`).
+4. Файл — той самий `load/seed.sql` з `:players = 100000` і без змінних psql; що вони не розійшлися, перевіряє `test/unit/seed-neon.test.ts`.
 
 ## Етап 10. PR і мердж
 1. `git push -u origin task5` → PR `task5` → `main`, заголовок `Task 5: performance, ranking library, top-10 page`.

@@ -2,7 +2,8 @@
 # Лише HTTP до стейджу (раннер не має доступу до БД — правило завдання 4) і лише читання:
 # MIX=read (GET /leaderboard без ключа й з ключем) з низьким RPS — безкоштовні ліміти Render/Neon.
 # Дані для «мого місця» (100 000 гравців з детермінованими ключами) сідує власник з своєї машини:
-# `npm run load:seed:staging -- "<DATABASE_URL Neon>"` (docs/staging-setup.md, етап 8).
+# `npm run load:seed:staging -- "<DATABASE_URL Neon>"` або без Docker — load/seed-neon.sql у Neon SQL Editor
+# (docs/staging-setup.md, етап 9).
 # Звіт: k6 (p50/p95/p99), Lighthouse сторінки топ-10, /version — у Summary прогону й артефакті.
 name: Staging load
 

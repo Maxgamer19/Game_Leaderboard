@@ -3,7 +3,7 @@
 # з детермінованими ключами, що й у `npm run load`, — у БД стейджу, щоб ручний workflow
 # «Staging load» міг ганяти «моє місце». Запускає ВЛАСНИК зі своєї машини: раннер CI не має
 # доступу до БД стейджу (правило завдання 4). psql — з образу postgres:17-alpine, локально не потрібен.
-# Ідемпотентно (ON CONFLICT DO NOTHING). Ніки load000001… видно на сторінці топ-10 — це дані замірів.
+# Без Docker — load/seed-neon.sql у Neon SQL Editor (docs/staging-setup.md, етап 9). Ідемпотентно (ON CONFLICT DO NOTHING). Ніки load000001… видно на сторінці топ-10 — це дані замірів.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 URL="${1:?Використання: npm run load:seed:staging -- \"postgresql://…neon.tech/neondb?sslmode=require\"}"
