@@ -24,8 +24,8 @@ case_() {
 }
 
 case_ "1. rankOf: нічия рахується як «вище» → місце гравця зсувається на 1" \
-  src/modules/leaderboard/repo.pg.ts \
-  '(r.ts, r.id) < (me.ts, me.id)' '(r.ts, r.id) <= (me.ts, me.id)' \
+  packages/ranking/src/pg.ts \
+  '(o.last_scored_at, o.player_id) < (me.last_scored_at, me.id)' '(o.last_scored_at, o.player_id) <= (me.last_scored_at, me.id)' \
   test/integration/leaderboard.pg.test.ts
 
 case_ "2. sameAction не порівнює тип: «монстр 1» = «рівень 1» → повтор замість 409" \

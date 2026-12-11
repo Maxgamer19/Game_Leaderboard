@@ -8,9 +8,9 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "node --watch src/server.ts",
+    "dev": "node --conditions=source --watch src/server.ts",
     "start": "node dist/server.js",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "npm run build -w @game-leaderboard/ranking && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "format": "biome check --write .",
     "lint": "biome lint .",
@@ -39,9 +39,14 @@
     "db:migrate:schema": "node src/shared/db/cli.ts schema",
     "db:migrate:background": "node src/shared/db/cli.ts background",
     "staging:check": "bash scripts/staging-check.sh",
-    "demo:ci-audit": "bash scripts/demo-ci-audit.sh"
+    "demo:ci-audit": "bash scripts/demo-ci-audit.sh",
+    "load": "bash scripts/load.sh",
+    "profile": "bash scripts/profile.sh",
+    "lighthouse": "bash scripts/lighthouse.sh",
+    "load:seed:staging": "bash scripts/seed-staging.sh"
   },
   "dependencies": {
+    "@game-leaderboard/ranking": "1.0.0",
     "fastify": "^5.4.0",
     "postgres": "^4.2.0"
   },
@@ -56,5 +61,8 @@
     "husky": "^9.1.0",
     "typescript": "^7.0.0",
     "vitest": "^5.1.2"
-  }
+  },
+  "workspaces": [
+    "packages/*"
+  ]
 }

@@ -1,0 +1,80 @@
+# Контрольний прогін на стейджі (spec §5, завдання 5) — вручну: Actions → Staging load → Run workflow.
+# Лише HTTP до стейджу (раннер не має доступу до БД — правило завдання 4) і лише читання:
+# MIX=read (GET /leaderboard без ключа й з ключем) з низьким RPS — безкоштовні ліміти Render/Neon.
+# Дані для «мого місця» (100 000 гравців з детермінованими ключами) сідує власник з своєї машини:
+# `npm run load:seed:staging -- "<DATABASE_URL Neon>"` або без Docker — load/seed-neon.sql у Neon SQL Editor
+# (docs/staging-setup.md, етап 9).
+# Звіт: k6 (p50/p95/p99), Lighthouse сторінки топ-10, /version — у Summary прогону й артефакті.
+name: Staging load
+
+on:
+  workflow_dispatch:
+    inputs:
+      rps:
+        description: Запитів на секунду (стала інтенсивність)
+        default: "2"
+      duration:
+        description: Тривалість прогону k6
+        default: 60s
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-load
+  cancel-in-progress: false
+
+jobs:
+  load:
+    name: staging-load
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      STAGING_URL: ${{ vars.STAGING_URL }}
+      RPS: ${{ inputs.rps }}
+      DURATION: ${{ inputs.duration }}
+      PLAYERS: "100000"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+
+      - name: Стейдж прокинувся і віддає SHA цього коміту
+        run: bash scripts/staging-check.sh "$STAGING_URL" "$GITHUB_SHA"
+
+      - name: Прогрів (10 с, не враховується)
+        run: |
+          mkdir -p reports/load && chmod 777 reports/load
+          docker run --rm -v "$PWD/load/k6:/scripts:ro" -v "$PWD/reports/load:/out" \
+            -e BASE_URL="$STAGING_URL" -e MIX=read -e RPS="$RPS" -e DURATION=10s -e RUN=warmup \
+            -e PLAYERS grafana/k6:latest run --quiet /scripts/typical.js > /dev/null
+
+      - name: k6 — лише читання
+        run: |
+          docker run --rm -v "$PWD/load/k6:/scripts:ro" -v "$PWD/reports/load:/out" \
+            -e BASE_URL="$STAGING_URL" -e MIX=read -e RPS="$RPS" -e DURATION="$DURATION" -e RUN=run-1 \
+            -e PLAYERS grafana/k6:latest run --quiet /scripts/typical.js
+
+      - name: Зведення в Summary
+        run: |
+          export VERSION_JSON="$(curl -sS --max-time 60 "$STAGING_URL/version")"
+          {
+            echo "## Стейдж: $STAGING_URL — $RPS RPS × $DURATION, лише читання"
+            node scripts/perf-summary.ts load reports/load
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Lighthouse (mobile) сторінки топ-10
+        run: |
+          {
+            echo '## Lighthouse'
+            echo '```'
+            bash scripts/lighthouse.sh "$STAGING_URL/" staging
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: staging-load-${{ github.sha }}
+          path: reports/

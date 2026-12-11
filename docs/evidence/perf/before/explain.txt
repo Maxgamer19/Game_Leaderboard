@@ -1,0 +1,61 @@
+=== leaderboard.top(10) ===
+                                                                     QUERY PLAN                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=7428.15..7429.30 rows=10 width=43) (actual time=101.362..110.978 rows=10 loops=1)
+   Buffers: shared hit=3152
+   ->  Gather Merge  (cost=7428.15..14193.25 rows=58827 width=43) (actual time=101.359..110.971 rows=10 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         Buffers: shared hit=3152
+         ->  Sort  (cost=6428.14..6575.20 rows=58827 width=43) (actual time=98.130..98.134 rows=8 loops=2)
+               Sort Key: (COALESCE(s.total_score, '0'::bigint)) DESC, (COALESCE(s.last_scored_at, p.created_at)), p.id
+               Sort Method: top-N heapsort  Memory: 26kB
+               Buffers: shared hit=3152
+               Worker 0:  Sort Method: top-N heapsort  Memory: 26kB
+               ->  Hash Left Join  (cost=2689.20..5156.91 rows=58827 width=43) (actual time=40.233..83.305 rows=50014 loops=2)
+                     Hash Cond: (p.id = s.player_id)
+                     Buffers: shared hit=3101
+                     ->  Parallel Seq Scan on players p  (cost=0.00..2313.27 rows=58827 width=35) (actual time=0.009..6.947 rows=50014 loops=2)
+                           Buffers: shared hit=1725
+                     ->  Hash  (cost=1564.09..1564.09 rows=90009 width=32) (actual time=39.601..39.603 rows=90025 loops=2)
+                           Buckets: 131072  Batches: 1  Memory Usage: 6651kB
+                           Buffers: shared hit=1328
+                           ->  Seq Scan on player_scores s  (cost=0.00..1564.09 rows=90009 width=32) (actual time=0.028..12.469 rows=90025 loops=2)
+                                 Buffers: shared hit=1328
+ Planning:
+   Buffers: shared hit=122
+ Planning Time: 0.976 ms
+ Execution Time: 111.994 ms
+(25 rows)
+
+=== leaderboard.rankOf(load050001) ===
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ CTE Scan on ranked  (cost=5676.79..11010.73 rows=1 width=16) (actual time=143.863..148.541 rows=1 loops=1)
+   Filter: (id = '01a1b235-7410-7334-8146-de1b9346272c'::uuid)
+   Rows Removed by Filter: 100027
+   Buffers: shared hit=2389, temp read=257 written=513
+   CTE ranked
+     ->  Hash Left Join  (cost=2689.20..5676.79 rows=100006 width=32) (actual time=44.616..99.179 rows=100028 loops=1)
+           Hash Cond: (p.id = s.player_id)
+           Buffers: shared hit=2389
+           ->  Seq Scan on players p  (cost=0.00..2725.06 rows=100006 width=24) (actual time=0.010..9.069 rows=100028 loops=1)
+                 Buffers: shared hit=1725
+           ->  Hash  (cost=1564.09..1564.09 rows=90009 width=32) (actual time=44.071..44.073 rows=90025 loops=1)
+                 Buckets: 131072  Batches: 1  Memory Usage: 6651kB
+                 Buffers: shared hit=664
+                 ->  Seq Scan on player_scores s  (cost=0.00..1564.09 rows=90009 width=32) (actual time=0.014..12.041 rows=90025 loops=1)
+                       Buffers: shared hit=664
+   SubPlan 2
+     ->  Aggregate  (cost=3083.79..3083.80 rows=1 width=8) (actual time=55.475..55.476 rows=1 loops=1)
+           Buffers: shared hit=861, temp written=512
+           ->  CTE Scan on ranked r  (cost=0.00..3000.18 rows=33446 width=0) (actual time=0.046..52.137 rows=50684 loops=1)
+                 Filter: ((total > ranked.total) OR ((total = ranked.total) AND (ROW(ts, id) < ROW(ranked.ts, ranked.id))))
+                 Rows Removed by Filter: 49344
+                 Buffers: shared hit=861, temp written=512
+ Planning:
+   Buffers: shared hit=23
+ Planning Time: 0.557 ms
+ Execution Time: 150.364 ms
+(26 rows)
+

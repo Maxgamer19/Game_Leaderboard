@@ -52,3 +52,43 @@
 2. Для кожної — PR у `main`, заголовок `audit: …`, в описі «навмисно зламано, не мерджити».
 3. Дочекатися червоного CI → скріни: (а) Checks із червоною джобою, (б) лог кроку з помилкою, (в) *Merging is blocked*. Скріни — у `docs/evidence/audit-task4/`, посилання на прогони — в таблицю `docs/audit-task4.md`.
 4. **Close pull request** без мерджа; гілки можна видалити.
+
+---
+
+# Завдання 5 — усе руками **до мерджа**
+
+Зауваження до завдання 4: секрети й дані — до мерджа, щоб перший деплой був автоматичним. Тепер це перевіряє і CI: крок `quality` «Конфіг стейджу задано до мерджа» падає на PR без `RENDER_DEPLOY_HOOK_URL` / `STAGING_URL`.
+
+## Етап 8. Перевірити секрет і змінну (до push)
+1. **Settings → Secrets and variables → Actions → Secrets:** є `RENDER_DEPLOY_HOOK_URL` (з завдання 4). Немає — Render → сервіс → **Settings → Deploy Hook** → скопіювати → **New repository secret**.
+2. Вкладка **Variables:** є `STAGING_URL` = `https://game-leaderboard-staging.onrender.com` (без `/` у кінці).
+3. Нових секретів завдання 5 не потребує: workflow «Staging load» ходить лише по HTTP на `STAGING_URL`.
+
+## Етап 9. Дані для замірів на стейджі (зі своєї машини, до мерджа)
+Раннер CI не має доступу до БД — сідую сам. Обидва способи дають ті самі 100 000 гравців (ключі, як у k6); повторний запуск нічого не дублює.
+
+**Основний спосіб — скрипт (потрібен Docker, psql береться з образу):**
+1. Neon → проєкт `game-leaderboard` → **Connect** → Connection pooling **вимкнено** → скопіювати рядок (`…eu-central-1.aws.neon.tech/neondb?sslmode=require…`).
+2. `npm run load:seed:staging -- "<рядок з Neon>"` (лапки обов'язкові). Очікувано: `гравців load*: 100000` і `індекс рейтингу: ще немає (з'явиться після деплою task5)`.
+3. Рядок з паролем нікуди не комітити й не вставляти в GitHub.
+
+**Без Docker — Neon SQL Editor (так засіяв я: Docker у мене немає):**
+1. Neon → проєкт `game-leaderboard` → **SQL Editor**, база `neondb` (та сама, що в `DATABASE_URL` Render).
+2. Відкрити [`load/seed-neon.sql`](../load/seed-neon.sql), скопіювати **цілком**, вставити → **Run** (локально на Postgres 17 — ~7 с; на Neon Free може бути довше).
+3. Останній результат — рядок перевірки: `load_players = 100000`, `load_with_scores = 90000`, `rank_index = ще немає (з'явиться після деплою task5)` (після деплою — `valid`).
+   Мій засів 2026-12-11 (до мерджа): `100000 | 90000 | ще немає…` — скрін [`docs/evidence/staging-seed-neon.png`](evidence/staging-seed-neon.png).
+4. Файл — той самий `load/seed.sql` з `:players = 100000` і без змінних psql; що вони не розійшлися, перевіряє `test/unit/seed-neon.test.ts`.
+
+## Етап 10. PR і мердж
+1. `git push -u origin task5` → PR `task5` → `main`, заголовок `Task 5: performance, ranking library, top-10 page`.
+2. Чекати 4 зелені перевірки (`quality`, `commits`, `test`, `mutation`); у `quality` має бути `✓ RENDER_DEPLOY_HOOK_URL і STAGING_URL задано`. Ruleset не міняється — імена джобів ті самі.
+3. **Merge pull request** (стандартний текст merge-коміту не змінювати).
+4. **Actions → CD** запуститься сам після зеленого CI на `main`: образ → deploy hook → `✓ /version → {"sha":"<SHA мерджа>"…}` → smoke. Це і є перший автоматичний деплой — посилання на прогін зберегти.
+5. Render → **Logs**: після `Server listening` — `background migrations done` з `indexes/0002_player_scores_rank_full.sql` (індекс будується `CONCURRENTLY`, сервіс уже працює).
+
+## Етап 11. Контрольний прогін на стейджі (після мерджа)
+1. **Actions → Staging load → Run workflow** (branch `main`, за замовчуванням 2 RPS × 60s).
+2. Крок «Стейдж прокинувся…» чекає `/version == SHA main` (безкоштовний Render прокидається ~1 хв).
+3. **Summary** прогону: таблиця k6 (`board_public`, `board_me`) з `/version` і Lighthouse сторінки топ-10; артефакт `staging-load-<sha>` — повні звіти (HTML Lighthouse відкривається в браузері).
+4. За бажанням — https://pagespeed.web.dev → URL стейджу → Mobile (скрін).
+5. Посилання на прогони CD і «Staging load» — у `DEFENSE-task5.md` (розділ «Перевірка»).

@@ -41,4 +41,28 @@ describe('smoke', () => {
 
     expect(response.status).toBe(status);
   });
+
+  it('GET / → сторінка топ-10: lang, viewport, скрипт з версією збірки, HTML не кешується', async () => {
+    const response = await fetch(`${baseUrl}/`);
+    const html = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    expect(response.headers.get('cache-control')).toBe('no-cache');
+    expect(html).toContain('<html lang="uk">');
+    expect(html).toContain('name="viewport"');
+    expect(html).toContain('<script src="/app.js?v=dev" defer></script>');
+    expect(html).not.toContain('%VERSION%');
+    // Місце під 10 рядків зарезервоване в розмітці (без зсуву верстки після fetch)
+    expect(html.match(/<tr><td><\/td><td><\/td><td><\/td><\/tr>/g)).toHaveLength(10);
+  });
+
+  it('GET /app.js → JS, кешується як immutable (URL змінюється з версією)', async () => {
+    const response = await fetch(`${baseUrl}/app.js?v=dev`);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('text/javascript; charset=utf-8');
+    expect(response.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    expect(await response.text()).toContain("fetch('/leaderboard'");
+  });
 });

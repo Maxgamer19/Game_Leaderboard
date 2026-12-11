@@ -1,0 +1,72 @@
+# `npm run load` / `npm run profile` (spec §5, завдання 5): окреме середовище замірів.
+# Проєкт leaderboard_load, БД у tmpfs (після `down -v` нічого не лишається), порт 55452 (не 5432–5434).
+# Сервіс — той самий runtime-образ, що йде на стейдж, з лімітами 1 CPU / 512 МБ.
+name: leaderboard_load
+
+x-db-url: &db-url postgres://leaderboard:leaderboard@postgres:5432/leaderboard_load
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: leaderboard
+      POSTGRES_PASSWORD: leaderboard
+      POSTGRES_DB: leaderboard_load
+    # pg_stat_statements — статистика запитів для `npm run profile`
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=top
+    ports:
+      - "55452:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U leaderboard -d leaderboard_load"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build:
+      context: ..
+      target: runtime
+      args:
+        GIT_SHA: ${GIT_SHA:-dev}
+        BUILT_AT: ${BUILT_AT:-}
+    environment:
+      DATABASE_URL: *db-url
+      # Як на стейджі (docs/staging-setup.md): info — SQL-логи з bpId теж пишуться
+      LOG_LEVEL: info
+      # data → indexes запускає скрипт до seed, щоб заміри не йшли під час побудови індексу
+      BACKGROUND_MIGRATIONS: "off"
+    # Для профілю скрипт підміняє CMD на `node --cpu-prof …` (PROFILE_CMD)
+    command:
+      [
+        "sh",
+        "-c",
+        "${APP_CMD:-node dist/shared/db/cli.js schema && node dist/shared/db/cli.js seed && exec node dist/server.js}",
+      ]
+    cpus: 1
+    mem_limit: 512m
+    stop_grace_period: 30s
+    volumes:
+      - ../reports/profile:/profiles
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health || exit 1"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  k6:
+    image: grafana/k6:latest
+    profiles: [k6]
+    environment:
+      BASE_URL: http://app:3000
+    volumes:
+      - ./k6:/scripts:ro
+      - ../reports/load:/out

@@ -1,33 +1,34 @@
 /**
  * Публічний API модуля leaderboard: публічний топ-10, місце гравця — лише з ключем.
- * Таблиць не має; лише ЧИТАЄ `player_scores` і `players` (spec §2).
+ * Логіка й SQL рейтингу — у бібліотеці `@game-leaderboard/ranking` (завдання 5, adr/0017);
+ * модуль лише складає її з ресурсами застосунку (DI). Таблиць не має; лише ЧИТАЄ
+ * `player_scores` і `players` (spec §2).
  */
+import {
+  createRanking,
+  DEFAULT_TOP_SIZE,
+  type Ranking,
+  type RankingEntry,
+  type RankingView,
+} from '@game-leaderboard/ranking';
+import { currentPlayer, log } from '../../shared/context.ts';
 import type { Storage } from '../../shared/storage.ts';
-import { MemoryLeaderboardRepo } from './repo.memory.ts';
-import { PgLeaderboardRepo } from './repo.pg.ts';
-import { createLeaderboardService } from './service.ts';
+import { memoryRankingStore } from './store.memory.ts';
+import { pgRankingStore } from './store.pg.ts';
 
-export interface LeaderboardEntry {
-  readonly rank: number;
-  readonly nickname: string;
-  readonly totalScore: number;
-}
+export type LeaderboardEntry = RankingEntry;
+export type LeaderboardView = RankingView;
 
-export interface LeaderboardView {
-  readonly top: readonly LeaderboardEntry[];
-  /** Місце гравця, якщо запит із валідним ключем і гравця немає в топ-10. */
-  readonly me: { readonly rank: number; readonly totalScore: number } | null;
-}
+/** Гравець (якщо є) — з контексту запиту. */
+export type LeaderboardService = Ranking;
 
-export interface LeaderboardService {
-  /** Гравець (якщо є) — з контексту запиту. */
-  view(): Promise<LeaderboardView>;
-}
-
-export const TOP_SIZE = 10;
+export const TOP_SIZE = DEFAULT_TOP_SIZE;
 
 export function createLeaderboardModule(storage: Storage): LeaderboardService {
-  return createLeaderboardService(
-    storage.kind === 'memory' ? new MemoryLeaderboardRepo(storage.store) : new PgLeaderboardRepo(),
-  );
+  return createRanking({
+    store: storage.kind === 'memory' ? memoryRankingStore(storage.store) : pgRankingStore(),
+    viewerId: () => currentPlayer()?.id ?? null,
+    log,
+    topSize: TOP_SIZE,
+  });
 }

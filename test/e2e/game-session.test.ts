@@ -63,6 +63,15 @@ describe('E2E: ігрова сесія через HTTP до контейнера
     });
   });
 
+  it('GET / у контейнері: public/ є в образі, скрипт — з SHA збірки (завдання 5)', async () => {
+    const response = await fetch(`${BASE_URL}/`);
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain(`/app.js?v=${process.env.E2E_EXPECTED_SHA ?? 'dev'}`);
+    const script = await fetch(`${BASE_URL}/app.js?v=${process.env.E2E_EXPECTED_SHA ?? 'dev'}`);
+    expect(script.status).toBe(200);
+  });
+
   it('реєстрація двох гравців; повтор того самого запиту → 200 з тим самим playerId', async () => {
     const first = await call('POST', '/players', { body: hero });
     expect(first.status).toBe(201);
