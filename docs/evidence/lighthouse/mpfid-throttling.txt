@@ -1,0 +1,9 @@
+# max-potential-fid проти режиму троттлінгу Lighthouse 13.8.0 (mobile), локально, сторінка топ-10 (2026-12-11T12:24:57Z)
+# sim = simulated (Lantern, за замовчуванням, як у workflow); devtools = реальне сповільнення CPU/мережі; xN — cpuSlowdownMultiplier
+sim-x4-1      Performance 99 · max-potential-fid 113 ms · TBT 113 ms · long tasks ["Unattributable:113","Unattributable:103","/app.js?v=localtest:66"]
+sim-x4-2      Performance 100 · max-potential-fid 60 ms · TBT 5 ms · long tasks ["Unattributable:60","Unattributable:54"]
+sim-x4-3      Performance 100 · max-potential-fid 53 ms · TBT 0 ms · long tasks ["Unattributable:53"]
+sim-x8        Performance 96 · max-potential-fid 145 ms · TBT 216 ms · long tasks ["Unattributable:145","Unattributable:145","Unattributable:89","/app.js?v=localtest:86"]
+devtools-x4   Performance 100 · max-potential-fid 25 ms · TBT 0 ms · long tasks ["Unattributable:64"]
+devtools-x8   Performance 100 · max-potential-fid 47 ms · TBT 0 ms · long tasks ["Unattributable:107","/:87"]
+# Ваги Performance (Lighthouse 13): FCP 10, LCP 25, TBT 30, CLS 25, Speed Index 10 — max-potential-fid у бал не входить
