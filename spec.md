@@ -45,6 +45,6 @@ erDiagram
 - [x] Рейтинг за індексом: топ — з `player_scores` по `(total_score DESC, last_scored_at, player_id)`, гравці з 0 очок — лише якщо топ < 10; місце — лише `count` по діапазонах індексів (для 0 очок — за `id`, без JOIN). Нові індекси — `CONCURRENTLY`; без кешу. Повторний замір: p95 обох `GET /leaderboard` ≤ 30 мс на 10 RPS, 20 RPS без пропусків.
 - [x] `packages/ranking` (npm workspace): ядро `.` — типізований контракт і сервіс з портом `RankingStore`; реалізації `./pg`, `./memory`; БД, ретраї, гравець, логер — через DI від застосунку; ядро не імпортує реалізацій, пакет — `src/` (`check:boundaries`); тести; збирається в CI й образі.
 - [x] Lighthouse (mobile) сторінки до/після; Performance і Accessibility ≥ 90, CLS < 0.1 (локально; на стейджі — у прогоні нижче).
-- [ ] Контрольний прогін на стейджі (ручний workflow `Staging load`, лише читання), `/version` = SHA мерджа — після мерджа.
+- [x] Контрольний прогін на стейджі (ручний workflow `Staging load`, лише читання), `/version` = `1c01129` (SHA мерджа) — [прогін](https://github.com/Maxgamer19/Game_Leaderboard/actions/runs/48779428710); пояснення цифр — `docs/perf-task5.md` §3.
 - [x] Конфіг стейджу — до мерджа (перевіряє CI `quality`); аудит топ-3 — з SHA комітів-виправлень (`docs/audit-task5.md`).
 - [ ] `DEFENSE-task5.md` — пишу я (таблиця шаблону DoD §4; у Classroom — заповнений документ).

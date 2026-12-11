@@ -11,6 +11,15 @@ import { basename, dirname, join } from 'node:path';
 
 const SCENARIOS = ['board_public', 'board_me', 'event', 'register'] as const;
 
+/** Фази k6: де йде час запиту — мережа/TLS чи очікування відповіді сервера. */
+const PHASES = [
+  ['http_req_connecting', 'TCP connect'],
+  ['http_req_tls_handshaking', 'TLS'],
+  ['http_req_sending', 'відправлення'],
+  ['http_req_waiting', 'очікування відповіді (мережа туди-назад + сервер)'],
+  ['http_req_receiving', 'отримання'],
+] as const;
+
 interface TrendValues {
   readonly med: number;
   readonly 'p(95)': number;
@@ -43,8 +52,8 @@ function loadSummary(dir: string): string {
     `Прогонів: ${runs.length} · ціль ${process.env.RPS ?? '?'} RPS × ${process.env.DURATION ?? '?'} · гравців ${process.env.PLAYERS ?? '?'}`,
     `/version: \`${process.env.VERSION_JSON ?? '?'}\``,
     '',
-    '| Запит | частка | p50, мс | p95, мс | p99, мс | помилки |',
-    '|---|---|---|---|---|---|',
+    '| Запит | n | частка | p50, мс | p95, мс | p99, мс | помилки |',
+    '|---|---|---|---|---|---|---|',
   ];
   for (const name of SCENARIOS) {
     const trends = runs
@@ -57,7 +66,7 @@ function loadSummary(dir: string): string {
     const share = median(reqs.map((n, i) => (n / (total[i] || 1)) * 100));
     const errors = runs.map((r) => (1 - (metric(r, `checks{name:${name}}`)?.rate ?? 1)) * 100);
     lines.push(
-      `| \`${name}\` | ${share.toFixed(0)}% | ${spread(trends.map((t) => t.med))} | ${spread(trends.map((t) => t['p(95)']))} | ${spread(trends.map((t) => t['p(99)']))} | ${fmt(median(errors))}% |`,
+      `| \`${name}\` | ${median(reqs)} | ${share.toFixed(0)}% | ${spread(trends.map((t) => t.med))} | ${spread(trends.map((t) => t['p(95)']))} | ${spread(trends.map((t) => t['p(99)']))} | ${fmt(median(errors))}% |`,
     );
   }
   const rps = runs.map((r) => metric(r, 'iterations')?.rate ?? 0);
@@ -65,8 +74,22 @@ function loadSummary(dir: string): string {
   lines.push(
     '',
     `Фактичний RPS: ${spread(rps)}; пропущено ітерацій (k6 не встиг через брак VU): ${dropped.join(', ')}.`,
-    'Формат: медіана по прогонах (мін–макс).',
+    'Формат: медіана по прогонах (мін–макс). n — запитів у прогоні: при n ≈ 50 p95 — це 3-й найповільніший запит, p99 — найповільніший.',
+    '',
+    "**Фази запиту** (усі види разом; k6 тримає keep-alive — з'єднання й TLS лише на нових з'єднаннях):",
+    '',
+    '| Фаза | p50, мс | p95, мс | макс, мс |',
+    '|---|---|---|---|',
   );
+  for (const [key, label] of PHASES) {
+    const v = runs
+      .map((r) => metric(r, key))
+      .filter((x): x is Record<string, number> => x !== undefined);
+    if (v.length === 0) continue;
+    lines.push(
+      `| ${label} | ${fmt(median(v.map((x) => x.med ?? 0)))} | ${fmt(median(v.map((x) => x['p(95)'] ?? 0)))} | ${fmt(median(v.map((x) => x.max ?? 0)))} |`,
+    );
+  }
   return lines.join('\n');
 }
 

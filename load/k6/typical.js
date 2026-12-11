@@ -4,7 +4,7 @@
 // Відкрита модель (constant-arrival-rate): RPS фіксований, тож «до/після» порівнюються за однакового навантаження.
 //
 // Змінні: BASE_URL, RPS (за замовч. 10), DURATION (60s), PLAYERS (100000), RUN (мітка файлу звіту),
-//         MIX=read — лише читання (контрольний прогін на стейджі).
+//         MIX=read — лише читання (контрольний прогін на стейджі), SLOW_MS — поріг журналу викидів.
 import { check } from 'k6';
 import crypto from 'k6/crypto';
 import encoding from 'k6/encoding';
@@ -16,6 +16,8 @@ const DURATION = __ENV.DURATION ?? '60s';
 const PLAYERS = Number(__ENV.PLAYERS ?? 100000);
 const RUN = __ENV.RUN ?? 'run';
 const READ_ONLY = __ENV.MIX === 'read';
+/** Поріг «повільного» запиту для журналу викидів, мс (SLOW_MS). */
+const SLOW_MS = Number(__ENV.SLOW_MS ?? 2000);
 
 const SCENARIOS = ['board_public', 'board_me', 'event', 'register'];
 
@@ -90,7 +92,23 @@ export default function () {
     });
     expected = [201];
   }
-  check(res, { 'expected status': (r) => expected.includes(r.status) }, tags);
+  const ok = check(res, { 'expected status': (r) => expected.includes(r.status) }, tags);
+  // Аудит стейджу (прогін №2: викид 29 с): кожен помилковий або повільний запит — окремим рядком
+  // з X-Request-Id. Є id → відповідав наш сервіс (шукати bpId у логах Render); немає → відповів
+  // проксі Render або обірвалось з'єднання (status 0 + error).
+  if (!ok || res.timings.duration > SLOW_MS) {
+    console.warn(
+      `slow-or-failed ${JSON.stringify({
+        at: new Date().toISOString(),
+        name,
+        status: res.status,
+        ms: Math.round(res.timings.duration),
+        waitingMs: Math.round(res.timings.waiting),
+        requestId: res.headers['X-Request-Id'] ?? null,
+        error: res.error || null,
+      })}`,
+    );
+  }
 }
 
 /** Звіт: JSON для scripts/perf-summary.ts + короткий текст у консоль. */

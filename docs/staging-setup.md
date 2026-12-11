@@ -92,3 +92,9 @@
 3. **Summary** прогону: таблиця k6 (`board_public`, `board_me`) з `/version` і Lighthouse сторінки топ-10; артефакт `staging-load-<sha>` — повні звіти (HTML Lighthouse відкривається в браузері).
 4. За бажанням — https://pagespeed.web.dev → URL стейджу → Mobile (скрін).
 5. Посилання на прогони CD і «Staging load» — у `DEFENSE-task5.md` (розділ «Перевірка»).
+
+## Етап 12. Прогін №2 — розклад часу на стейджі (гілка `task5-audit`, до її мерджа)
+Після прогону №1 (`docs/perf-task5.md` §3) workflow вміє розкладати час на мережу й сервер. Запуск з гілки можливий, бо workflow уже є в `main`:
+1. `git push -u origin task5-audit`.
+2. **Actions → Staging load → Run workflow** → *Use workflow from*: `task5-audit`; `sha` = `1c01129d90a95b2bb4001ebd3516c07de0ff8ebe` (повний SHA, що зараз на стейджі — `/version`); решта за замовчуванням (2 RPS × 300s, ~7 хв).
+3. Summary: таблиця k6 з `n` і фазами, «Звідки час: раннер → стейдж» (місце раннера, `/health` і `/leaderboard` по TCP / TLS / очікування), Lighthouse. Скрін Summary → `docs/evidence/staging-task5/`, посилання — мені, щоб заповнити `docs/perf-task5.md` §3.
