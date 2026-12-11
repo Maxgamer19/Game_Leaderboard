@@ -12,7 +12,6 @@ export function memoryRankingStore(store: MemoryStore): RankingStore {
         nickname: player.nickname,
         totalScore: score?.totalScore ?? 0,
         lastScoredAt: score?.lastScoredAt ?? null,
-        createdAt: player.createdAt,
       };
     }
   });

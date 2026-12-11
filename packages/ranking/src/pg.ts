@@ -10,11 +10,12 @@
  * - топ — з `player_scores` по індексу `player_scores_rank_full_idx`
  *   `(total_score DESC, last_scored_at, player_id)`: читається рівно `limit` рядків;
  *   гравці з 0 очок (рядка в `player_scores` немає) — другим запитом, лише якщо топ неповний;
- * - місце — два `count` по діапазонах того самого індексу (Index Only Scan): ціна — O(місця), а не
- *   JOIN усієї таблиці. Для гравця з 0 очок — `count` усіх, хто має очки, + раніше зареєстровані
- *   без очок (індекс `players_created_idx`).
- * Інваріант схеми, на який це спирається: рядок `player_scores` з'являється з першою подією,
- * а очки події > 0, тож у `player_scores` завжди `total_score ≥ 1` (spec §3).
+ * - місце — лише `count` по діапазонах індексів (Index Only Scan), без JOIN усієї таблиці:
+ *   з очками — вище за очками + нічия по `player_scores_rank_full_idx`; з 0 очок — усі, хто має очки,
+ *   + раніше зареєстровані без очок = `players.id < me` − `player_scores.player_id < me` (обидва PK).
+ * Інваріанти схеми (spec §3), на які це спирається: рядок `player_scores` з'являється з першою
+ * подією, а очки події > 0, тож там завжди `total_score ≥ 1`; `id` — монотонний UUIDv7, тож порядок
+ * `id` = порядок реєстрації (гравці з 0 очок упорядковуються за `id`).
  */
 import type { Sql } from 'postgres';
 import type { PlayerRank, RankingStore, StoredTopEntry } from './index.ts';
@@ -54,7 +55,7 @@ export function createPgRankingStore(deps: PgRankingDeps): RankingStore {
                 SELECT p.id AS player_id, p.nickname, 0 AS total_score
                 FROM players p
                 WHERE NOT EXISTS (SELECT 1 FROM player_scores s WHERE s.player_id = p.id)
-                ORDER BY p.created_at ASC, p.id ASC
+                ORDER BY p.id ASC
                 LIMIT ${limit - scored.length}`
             : [];
         return [...scored, ...zero].map(
@@ -73,7 +74,7 @@ export function createPgRankingStore(deps: PgRankingDeps): RankingStore {
         // CASE обчислює лише потрібну гілку (підзапити — SubPlan, виконуються ліниво)
         const [row] = await deps.sql()<{ total_score: string; above: string }[]>`
           WITH me AS (
-            SELECT p.id, p.created_at, s.total_score, s.last_scored_at
+            SELECT p.id, s.total_score, s.last_scored_at
             FROM players p
             LEFT JOIN player_scores s ON s.player_id = p.id
             WHERE p.id = ${playerId}
@@ -86,9 +87,8 @@ export function createPgRankingStore(deps: PgRankingDeps): RankingStore {
                         AND (o.last_scored_at, o.player_id) < (me.last_scored_at, me.id))
                  ELSE
                    (SELECT count(*) FROM player_scores)
-                   + (SELECT count(*) FROM players o
-                      WHERE (o.created_at, o.id) < (me.created_at, me.id)
-                        AND NOT EXISTS (SELECT 1 FROM player_scores s WHERE s.player_id = o.id))
+                   + (SELECT count(*) FROM players o WHERE o.id < me.id)
+                   - (SELECT count(*) FROM player_scores o WHERE o.player_id < me.id)
                  END AS above
           FROM me`;
         return row === undefined

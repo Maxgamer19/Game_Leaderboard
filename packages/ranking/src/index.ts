@@ -32,8 +32,8 @@ export interface RankingView {
 
 /**
  * Порт сховища. Порядок рейтингу (інваріант для всіх реалізацій):
- * `total_score DESC, last_scored_at ASC, player_id ASC`; гравці з 0 очок — у кінці,
- * за `created_at ASC, id ASC`.
+ * `total_score DESC, last_scored_at ASC, player_id ASC`; гравці з 0 очок — у кінці за `id`
+ * (монотонний UUIDv7 = порядок реєстрації).
  */
 export interface RankingStore {
   top(limit: number): Promise<readonly StoredTopEntry[]>;

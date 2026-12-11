@@ -93,24 +93,22 @@ describe('createMemoryRankingStore', () => {
     playerId: string,
     totalScore: number,
     lastScoredMinute: number | null,
-    createdMinute: number,
   ): RankedPlayer => ({
     playerId,
     nickname: playerId.toUpperCase(),
     totalScore,
     lastScoredAt: lastScoredMinute === null ? null : at(lastScoredMinute),
-    createdAt: at(createdMinute),
   });
 
-  // Навмисно перемішано: сховище має відсортувати саме
+  // Навмисно перемішано: сховище має відсортувати саме. id з 0 очок — у порядку реєстрації (UUIDv7)
   const players = [
-    player('zero-late', 0, null, 9),
-    player('tie-later', 30, 20, 1),
-    player('top', 50, 30, 5),
-    player('zero-early', 0, null, 2),
-    player('tie-earlier', 30, 10, 8),
-    player('tie-same-b', 5, 15, 3),
-    player('tie-same-a', 5, 15, 4),
+    player('zero-2-later', 0, null),
+    player('tie-later', 30, 20),
+    player('top', 50, 30),
+    player('zero-1-earlier', 0, null),
+    player('tie-earlier', 30, 10),
+    player('tie-same-b', 5, 15),
+    player('tie-same-a', 5, 15),
   ];
   const expectedOrder = [
     'top',
@@ -118,12 +116,12 @@ describe('createMemoryRankingStore', () => {
     'tie-later',
     'tie-same-a',
     'tie-same-b',
-    'zero-early',
-    'zero-late',
+    'zero-1-earlier',
+    'zero-2-later',
   ];
   const store = createMemoryRankingStore(() => players);
 
-  it('top: очки DESC → раніше набрав → player_id; 0 очок — у кінці за реєстрацією', async () => {
+  it('top: очки DESC → раніше набрав → player_id; 0 очок — у кінці за id', async () => {
     const top = await store.top(10);
     expect(top.map((e) => e.playerId)).toEqual(expectedOrder);
     expect(top.map((e) => e.rank)).toEqual([1, 2, 3, 4, 5, 6, 7]);
@@ -147,7 +145,7 @@ describe('createMemoryRankingStore', () => {
   });
 
   it('джерело читається на кожен запит (дані свіжі)', async () => {
-    const source = vi.fn(() => [player('a', 1, 1, 1)]);
+    const source = vi.fn(() => [player('a', 1, 1)]);
     const fresh = createMemoryRankingStore(source);
     await fresh.top(1);
     await fresh.rankOf('a');
@@ -155,12 +153,13 @@ describe('createMemoryRankingStore', () => {
   });
 
   it('compareRanked: рівні записи → 0; з очками завжди вище за без очок', () => {
-    const a = player('a', 1, 1, 1);
+    const a = player('a', 1, 1);
     expect(compareRanked(a, a)).toBe(0);
     // повна нічия за очками й часом — за player_id в обидва боки
-    expect(compareRanked(player('a', 5, 15, 1), player('b', 5, 15, 1))).toBe(-1);
-    expect(compareRanked(player('b', 5, 15, 1), player('a', 5, 15, 1))).toBe(1);
-    expect(compareRanked(player('s', 1, 50, 50), player('z', 0, null, 0))).toBeLessThan(0);
-    expect(compareRanked(player('z', 0, null, 0), player('s', 1, 50, 50))).toBeGreaterThan(0);
+    expect(compareRanked(player('a', 5, 15), player('b', 5, 15))).toBe(-1);
+    expect(compareRanked(player('b', 5, 15), player('a', 5, 15))).toBe(1);
+    // з очками завжди вище, навіть якщо id більший
+    expect(compareRanked(player('z', 1, 50), player('a', 0, null))).toBeLessThan(0);
+    expect(compareRanked(player('a', 0, null), player('z', 1, 50))).toBeGreaterThan(0);
   });
 });

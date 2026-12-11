@@ -19,13 +19,13 @@ EXPLAIN (ANALYZE, BUFFERS)
 SELECT p.id AS player_id, p.nickname, 0 AS total_score
 FROM players p
 WHERE NOT EXISTS (SELECT 1 FROM player_scores s WHERE s.player_id = p.id)
-ORDER BY p.created_at ASC, p.id ASC
+ORDER BY p.id ASC
 LIMIT 10;
 
 \echo '=== ranking.rankOf(load050001) — з очками ==='
 PREPARE rank_of(uuid) AS
 WITH me AS (
-  SELECT p.id, p.created_at, s.total_score, s.last_scored_at
+  SELECT p.id, s.total_score, s.last_scored_at
   FROM players p
   LEFT JOIN player_scores s ON s.player_id = p.id
   WHERE p.id = $1
@@ -38,9 +38,8 @@ SELECT coalesce(me.total_score, 0) AS total_score,
               AND (o.last_scored_at, o.player_id) < (me.last_scored_at, me.id))
        ELSE
          (SELECT count(*) FROM player_scores)
-         + (SELECT count(*) FROM players o
-            WHERE (o.created_at, o.id) < (me.created_at, me.id)
-              AND NOT EXISTS (SELECT 1 FROM player_scores s WHERE s.player_id = o.id))
+         + (SELECT count(*) FROM players o WHERE o.id < me.id)
+         - (SELECT count(*) FROM player_scores o WHERE o.player_id < me.id)
        END AS above
 FROM me;
 EXPLAIN (ANALYZE, BUFFERS) EXECUTE rank_of(:'me');

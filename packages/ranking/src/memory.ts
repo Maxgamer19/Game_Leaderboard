@@ -7,22 +7,25 @@ import type { PlayerRank, RankingStore, StoredTopEntry } from './index.ts';
 
 /** Гравець так, як його бачить рейтинг; `lastScoredAt = null` — ще без очок. */
 export interface RankedPlayer {
+  /** Монотонний UUIDv7: порядок id = порядок реєстрації. */
   readonly playerId: string;
   readonly nickname: string;
   readonly totalScore: number;
   readonly lastScoredAt: Date | null;
-  readonly createdAt: Date;
 }
 
-/** Порядок порту `RankingStore`: з очками — за очками й часом, без очок — у кінці за реєстрацією. */
+/**
+ * Порядок порту `RankingStore`: з очками — очки DESC, хто раніше набрав, id;
+ * без очок — у кінці за id (порядком реєстрації).
+ */
 export function compareRanked(a: RankedPlayer, b: RankedPlayer): number {
-  const aScored = a.lastScoredAt !== null;
-  const bScored = b.lastScoredAt !== null;
-  if (aScored !== bScored) return aScored ? -1 : 1;
-  if (a.totalScore !== b.totalScore) return b.totalScore - a.totalScore;
-  const aTime = (a.lastScoredAt ?? a.createdAt).getTime();
-  const bTime = (b.lastScoredAt ?? b.createdAt).getTime();
-  if (aTime !== bTime) return aTime - bTime;
+  if (a.lastScoredAt !== null && b.lastScoredAt !== null) {
+    if (a.totalScore !== b.totalScore) return b.totalScore - a.totalScore;
+    const byTime = a.lastScoredAt.getTime() - b.lastScoredAt.getTime();
+    if (byTime !== 0) return byTime;
+  } else if (a.lastScoredAt !== b.lastScoredAt) {
+    return a.lastScoredAt !== null ? -1 : 1;
+  }
   if (a.playerId === b.playerId) return 0;
   return a.playerId < b.playerId ? -1 : 1;
 }
