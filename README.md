@@ -19,7 +19,8 @@ Stack will include Node + Fastify because of manual validation, routing and pars
 | Захист завдання 1 | [DEFENSE-task1.md](DEFENSE-task1.md) · аудит: [docs/audit-task1.md](docs/audit-task1.md) |
 | Захист завдання 2 | [DEFENSE-task2.md](DEFENSE-task2.md) · аудит: [docs/audit-task2.md](docs/audit-task2.md) · міграції: [migrations/](migrations/README.md) |
 | Захист завдання 3 | [DEFENSE-task3.md](DEFENSE-task3.md) · аудит: [docs/audit-task3.md](docs/audit-task3.md) · мутації: [docs/mutation-report.md](docs/mutation-report.md) |
-| Захист завдання 4 | DEFENSE-task4.md · аудит: [docs/audit-task4.md](docs/audit-task4.md) · CI/CD: [ci.yml](.github/workflows/ci.yml), [cd.yml](.github/workflows/cd.yml) · налаштування руками: [docs/staging-setup.md](docs/staging-setup.md) |
+| Захист завдання 4 | [DEFENSE-task4.md](DEFENSE-task4.md) · аудит: [docs/audit-task4.md](docs/audit-task4.md) · CI/CD: [ci.yml](.github/workflows/ci.yml), [cd.yml](.github/workflows/cd.yml) · налаштування руками: [docs/staging-setup.md](docs/staging-setup.md) |
+| Захист завдання 5 | DEFENSE-task5.md · аудит: [docs/audit-task5.md](docs/audit-task5.md) · заміри: [docs/perf-task5.md](docs/perf-task5.md) · бібліотека: [packages/ranking](packages/ranking/) ([adr/0017](adr/0017-ranking-library-di.md)) · руками до мерджа: [docs/staging-setup.md, етапи 8–11](docs/staging-setup.md) |
 | Слід роботи з AI | [ai/](ai/) |
 
 ## Запуск
@@ -36,6 +37,8 @@ STORAGE=memory npm run dev   # прототип на статичних дани
 npm run verify     # формат, лінт, типи, межі модулів, збірка, smoke-тест
 npm test           # усі тести в Docker: Postgres + сервіс з Dockerfile + unit/integration/E2E + покриття
 npm run mutation   # Stryker на unit-модулі (у Docker), звіт у reports/mutation/
+npm run load       # навантаження: 100 тис. гравців, k6, 3 × 60 с → p50/p95/p99 (reports/load/)
+npm run profile    # те саме під node --cpu-prof + pg_stat_statements + EXPLAIN (reports/profile/)
 ```
 
 Змінні: `DATABASE_URL` (за замовчуванням — локальна БД з `docker-compose.yml`), `STORAGE` (`postgres` | `memory`), `PORT`, `LOG_LEVEL`, `BACKGROUND_MIGRATIONS` (`off` — не запускати `data`/`indexes` після старту), `GIT_SHA`/`BUILT_AT` (віддає `GET /version`; в образ їх зашиває CD).
@@ -57,9 +60,15 @@ npm run mutation   # Stryker на unit-модулі (у Docker), звіт у rep
 | `npm run db:migrate` / `db:seed` | міграції / seed (власний раннер, [adr/0009](adr/0009-own-migration-runner.md)) |
 | `npm run db:migrate:schema` / `db:migrate:background` | лише `schema` / лише `data` → `indexes` (як у контейнері) |
 | `npm run staging:check -- <url> <sha>` | чекає, доки `/version` поверне SHA, і робить smoke (`/health`, `/leaderboard`) — це крок CD |
+| `npm run load` | **завдання 5**: окреме середовище в Docker (Postgres 17 у tmpfs на 55452, сервіс 1 CPU / 512 МБ, k6) → seed 100 тис. гравців → прогрів → 3 × 60 с на 10 RPS → медіана й розкид p50/p95/p99 по видах запитів, `/version`. Параметри `RPS`, `RUNS`, `DURATION`, `PLAYERS`, `KEEP=1` |
+| `npm run profile` | те саме, 1 прогін під `node --cpu-prof`: CPU vs очікування, топ функцій, RAM/CPU контейнерів, `pg_stat_statements`, `EXPLAIN (ANALYZE, BUFFERS)` ([adr/0016](adr/0016-load-profile-local-docker-k6.md)) |
+| `npm run lighthouse -- <url> [мітка]` | Lighthouse (mobile) сторінки топ-10, потрібен локальний Chrome |
+| `npm run load:seed:staging -- "<url БД>"` | ті самі 100 тис. гравців у БД стейджу — запускаю сам, не CI |
 | `npm run demo:db-failure` | демо: зупинка БД → `503`, підйом → `201` без рестарту, старт без БД → exit 1 ([вивід](docs/evidence/db-failure.txt)) |
 | `npm run demo:weak-tests` | аудит 3: навмисні баги, які старі тести пропускають, а нові ловлять ([вивід](docs/evidence/weak-tests-demo.txt)) |
 | `npm run demo:hooks` | демо: хуки блокують брудні коміти й push ([вивід](docs/evidence/hook-demo.txt)) |
+
+Сторінка топ-10: `GET /` ([public/](public/), [adr/0015](adr/0015-top10-page-static-fetch.md)). Ручний workflow **Staging load** — контрольний прогін k6 (лише читання) і Lighthouse на стейджі.
 
 Git-хуки: `pre-commit` (формат, лінт, типи, межі, міграції), `commit-msg` (Conventional Commits), `pre-push` (збірка, smoke, unit). Деталі — [standards/checks.md](standards/checks.md).
 
@@ -74,13 +83,17 @@ src/
   modules/<m>/      index.ts — контракт і фабрика модуля; http.ts — маршрути;
                     service.ts — бізнес-операції; repo.ts — порт;
                     repo.memory.ts — прототип; repo.pg.ts — SQL
+                    (leaderboard: лише складання бібліотеки — store.pg.ts / store.memory.ts)
     players/        реєстрація, API-ключ, автентифікація
     catalog/        довідники монстрів і рівнів, очки за дію
     scores/         прийом дій, нарахування очок, ідемпотентність
-    leaderboard/    публічний топ-10, місце гравця
+    leaderboard/    публічний топ-10, місце гравця → @game-leaderboard/ranking
   shared/           конфіг, контекст запиту (ALS), помилки, HTTP-інфраструктура
     db/             пул, ретраї, лог SQL, раннер міграцій
     memory/         статичні «таблиці» прототипу
+packages/ranking/   бібліотека рейтингу (npm workspace): ядро `.`, реалізації `./pg`, `./memory`
+public/             сторінка топ-10 (HTML + JS)
+load/               середовище й сценарій навантаження (compose, seed, k6, EXPLAIN)
 migrations/         schema/ data/ indexes/ seed/ — NNNN_*.sql
-.github/workflows/  ci.yml (перевірки PR), cd.yml (деплой на стейдж)
+.github/workflows/  ci.yml (перевірки PR), cd.yml (деплой на стейдж), load-staging.yml (вручну)
 ```
