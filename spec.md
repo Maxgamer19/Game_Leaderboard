@@ -39,11 +39,12 @@ erDiagram
 ## 5. Завдання 5: продуктивність і бібліотека
 **Навантаження (типова робота):** 100 000 гравців; суміш 30% `GET /leaderboard`, 30% з ключем гравця поза топом, 35% `POST /events`, 5% `POST /players`; фіксований RPS (k6 `constant-arrival-rate`), 60 с, 3 повтори. Локально в Docker: сервіс — образ `runtime`, 1 CPU, 512 МБ.
 
-- [ ] `npm run load` — сам піднімає БД, seed, сервіс, k6; друкує `/version`, p50/p95/p99 і помилки по сценарію, розкид повторів.
-- [ ] `npm run profile` — `--cpu-prof`: CPU vs очікування, топ функцій; RSS; `pg_stat_statements`; `EXPLAIN (ANALYZE, BUFFERS)` гарячих запитів.
+- [x] `npm run load` — сам піднімає БД, seed, сервіс, k6; друкує `/version`, p50/p95/p99 і помилки по сценарію, розкид повторів.
+- [x] `npm run profile` — `--cpu-prof`: CPU vs очікування, топ функцій; RSS; `pg_stat_statements`; `EXPLAIN (ANALYZE, BUFFERS)` гарячих запитів.
 - [x] Модуль для бібліотеки обрано **за цифрами**: `leaderboard` — 99.7% часу БД (`docs/perf-task5.md` §1).
-- [ ] Рейтинг за індексом: топ — з `player_scores` по `(total_score DESC, last_scored_at, player_id)`, гравці з 0 очок — лише якщо топ < 10; місце — лише `count` по діапазонах індексів (для 0 очок — за `id`, без JOIN). Нові індекси — `CONCURRENTLY`; без кешу. Повторний замір: p95 обох `GET /leaderboard` ≤ 30 мс на 10 RPS, 20 RPS без пропусків.
-- [ ] `packages/ranking` (npm workspace): ядро `.` — типізований контракт і сервіс з портом `RankingStore`; реалізації `./pg`, `./memory`; БД, ретраї, гравець, логер — через DI від застосунку; ядро не імпортує реалізацій, пакет — `src/` (`check:boundaries`); тести; збирається в CI й образі.
-- [ ] Lighthouse (mobile) сторінки до/після; Performance і Accessibility ≥ 90, CLS < 0.1.
-- [ ] Контрольний прогін на стейджі (ручний workflow, лише читання), `/version` = SHA мерджа.
-- [ ] Секрети нових workflow — до мерджа; аудит топ-3 — з SHA комітів-виправлень.
+- [x] Рейтинг за індексом: топ — з `player_scores` по `(total_score DESC, last_scored_at, player_id)`, гравці з 0 очок — лише якщо топ < 10; місце — лише `count` по діапазонах індексів (для 0 очок — за `id`, без JOIN). Нові індекси — `CONCURRENTLY`; без кешу. Повторний замір: p95 обох `GET /leaderboard` ≤ 30 мс на 10 RPS, 20 RPS без пропусків.
+- [x] `packages/ranking` (npm workspace): ядро `.` — типізований контракт і сервіс з портом `RankingStore`; реалізації `./pg`, `./memory`; БД, ретраї, гравець, логер — через DI від застосунку; ядро не імпортує реалізацій, пакет — `src/` (`check:boundaries`); тести; збирається в CI й образі.
+- [x] Lighthouse (mobile) сторінки до/після; Performance і Accessibility ≥ 90, CLS < 0.1 (локально; на стейджі — у прогоні нижче).
+- [ ] Контрольний прогін на стейджі (ручний workflow `Staging load`, лише читання), `/version` = SHA мерджа — після мерджа.
+- [x] Конфіг стейджу — до мерджа (перевіряє CI `quality`); аудит топ-3 — з SHA комітів-виправлень (`docs/audit-task5.md`).
+- [ ] `DEFENSE-task5.md` — пишу я (таблиця шаблону DoD §4; у Classroom — заповнений документ).
