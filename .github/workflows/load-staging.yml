@@ -14,8 +14,11 @@ on:
         description: Запитів на секунду (стала інтенсивність)
         default: "2"
       duration:
-        description: Тривалість прогону k6
-        default: 60s
+        description: Тривалість прогону k6 (300s × 2 RPS ≈ 300 запитів на вид — p95 стабільніший)
+        default: 300s
+      sha:
+        description: Очікуваний SHA на стейджі (порожньо — коміт цього прогону; для запуску з гілки — SHA main)
+        default: ""
 
 permissions:
   contents: read
@@ -40,8 +43,10 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Стейдж прокинувся і віддає SHA цього коміту
-        run: bash scripts/staging-check.sh "$STAGING_URL" "$GITHUB_SHA"
+      - name: Стейдж прокинувся і віддає очікуваний SHA
+        env:
+          EXPECTED_SHA: ${{ inputs.sha || github.sha }}
+        run: bash scripts/staging-check.sh "$STAGING_URL" "$EXPECTED_SHA"
 
       - name: Прогрів (10 с, не враховується)
         run: |
@@ -63,6 +68,17 @@ jobs:
             echo "## Стейдж: $STAGING_URL — $RPS RPS × $DURATION, лише читання"
             node scripts/perf-summary.ts load reports/load
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # Аудит завдання 5: звідки час на стейджі — мережа від раннера чи сервер. /health нічого не робить.
+      - name: Розбивка часу з раннера (мережа vs сервер)
+        run: |
+          {
+            echo '## Звідки час: раннер → стейдж'
+            loc=$(curl -sS --max-time 10 https://ipinfo.io/json | jq -r '"\(.city), \(.region), \(.country) · \(.org)"' || echo 'невідомо')
+            echo "Раннер: ${loc}; стейдж: Render Frankfurt (Free, 0.1 CPU) + Neon Frankfurt."
+            echo
+            bash scripts/http-timing.sh "$STAGING_URL" 20 /health /leaderboard
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Lighthouse (mobile) сторінки топ-10
         run: |
