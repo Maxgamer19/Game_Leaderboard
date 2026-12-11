@@ -13,6 +13,7 @@ import { bearerAuth } from './shared/http/auth.ts';
 import { registerErrorHandler } from './shared/http/error-handler.ts';
 import { healthRoutes } from './shared/http/health.ts';
 import { registerRequestContext, requestIdFrom } from './shared/http/request-context.ts';
+import { staticSiteRoutes } from './shared/http/static-site.ts';
 import type { Storage } from './shared/storage.ts';
 
 export interface AppOptions {
@@ -51,7 +52,8 @@ export function buildApp({ logLevel, storage, logStream, version }: AppOptions):
 
   registerRequestContext(app, storage.kind === 'postgres' ? storage.sql : null);
   registerErrorHandler(app);
-  app.register(healthRoutes, { version: version ?? { sha: 'dev', builtAt: null } });
+  const versionInfo = version ?? { sha: 'dev', builtAt: null };
+  app.register(healthRoutes, { version: versionInfo });
   app.register(playersRoutes, { players });
   app.register(scoresRoutes, {
     scores,
@@ -61,6 +63,7 @@ export function buildApp({ logLevel, storage, logStream, version }: AppOptions):
     leaderboard,
     optionalAuth: bearerAuth(players.authenticate, { required: false }),
   });
+  app.register(staticSiteRoutes, { version: versionInfo.sha });
 
   return app;
 }

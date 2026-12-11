@@ -41,7 +41,8 @@
     "staging:check": "bash scripts/staging-check.sh",
     "demo:ci-audit": "bash scripts/demo-ci-audit.sh",
     "load": "bash scripts/load.sh",
-    "profile": "bash scripts/profile.sh"
+    "profile": "bash scripts/profile.sh",
+    "lighthouse": "bash scripts/lighthouse.sh"
   },
   "dependencies": {
     "@game-leaderboard/ranking": "1.0.0",

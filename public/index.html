@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Глобальна таблиця лідерів гри в стилі Backrooms: топ-10 гравців за очками.">
+  <title>Backrooms — таблиця лідерів</title>
+  <!-- Без іконки браузер просить /favicon.ico → 404 у консолі (Lighthouse: errors-in-console) -->
+  <link rel="icon" href="data:,">
+  <!-- Критичний CSS інлайн: окремий файл блокував рендер (Lighthouse: render-blocking) -->
+  <style>
+    body { font-family: system-ui, sans-serif; background: #1b1a14; color: #e8e2c4; margin: 0 auto; max-width: 640px; padding: 24px; }
+    h1 { color: #d9c95a; font-size: 1.6rem; margin: 0 0 16px; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    caption { text-align: left; color: #c9c2a0; padding-bottom: 8px; }
+    th, td { padding: 8px; border-bottom: 1px solid #3a3826; text-align: left; height: 1.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    th:first-child, td:first-child { width: 3em; }
+    td:last-child, th:last-child { width: 6em; text-align: right; }
+    #status { color: #c9c2a0; min-height: 1.5em; margin: 12px 0 0; }
+  </style>
+  <!-- defer: скрипт не блокує розбір HTML; ?v= — версія збірки, тож файл кешується надовго -->
+  <script src="/app.js?v=%VERSION%" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Backrooms — таблиця лідерів</h1>
+    <!-- Місце під 10 рядків зарезервоване одразу: дані з fetch не зсувають верстку (CLS) -->
+    <table>
+      <caption>Топ-10 гравців за очками</caption>
+      <thead><tr><th scope="col">#</th><th scope="col">Гравець</th><th scope="col">Очки</th></tr></thead>
+      <tbody id="board">
+        <tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr>
+        <tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr>
+        <tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr>
+        <tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr>
+        <tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr>
+      </tbody>
+    </table>
+    <p id="status" role="status" aria-live="polite">Завантаження…</p>
+  </main>
+</body>
+</html>

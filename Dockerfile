@@ -33,6 +33,8 @@ RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY --from=build /app/packages/ranking/dist ./packages/ranking/dist
 COPY --from=build /app/dist ./dist
 COPY migrations ./migrations
+# Сторінка топ-10 (завдання 5): static-site.ts читає public/ відносно dist/
+COPY public ./public
 # Версія для GET /version (spec §5): CD передає SHA коміту; локально — dev
 ARG GIT_SHA=dev
 ARG BUILT_AT=

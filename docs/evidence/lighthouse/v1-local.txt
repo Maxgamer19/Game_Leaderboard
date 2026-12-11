@@ -1,0 +1,18 @@
+# v1 (не закомічено: pre-commit Biome a11y/useHtmlLang) · http://localhost:3998/ · Lighthouse 13.8.0 · mobile · 2026-12-11T11:20:37.791Z
+Performance: 100 · Accessibility: 61 · Best Practices: 96 · SEO: 90
+  First Contentful Paint: 1.0 s
+  Largest Contentful Paint: 1.0 s
+  Cumulative Layout Shift: 0
+  Total Blocking Time: 0 ms
+  Speed Index: 1.0 s
+Не пройдено:
+  - [errors-in-console] Browser errors were logged to the console
+  - [color-contrast] Background and foreground colors do not have a sufficient contrast ratio.
+  - [html-has-lang] `<html>` element does not have a `[lang]` attribute
+  - [landmark-one-main] Document does not have a main landmark.
+  - [meta-description] Document does not have a meta description
+  - [cache-insight] Use efficient cache lifetimes — Est savings of 2 KiB
+  - [network-dependency-tree-insight] Network dependency tree
+  - [render-blocking-insight] Render-blocking requests — Est savings of 270 ms
+  - [viewport-insight] Optimize viewport for mobile
+Помилка в консолі: Failed to load resource: the server responded with a status of 404 (Not Found)

@@ -1,0 +1,19 @@
+# v2 (simulated throttling, за замовчуванням) · http://localhost:3998/ · Lighthouse 13.8.0 · mobile · 2026-12-11T11:21:34.634Z
+Performance: 100 · Accessibility: 100 · Best Practices: 100 · SEO: 100
+  First Contentful Paint: 0.6 s
+  Largest Contentful Paint: 0.6 s
+  Cumulative Layout Shift: 0
+  Total Blocking Time: 10 ms
+  Speed Index: 0.6 s
+Не пройдено:
+  - [document-latency-insight] Document request latency — Est savings of 2 KiB
+
+# v2 (--throttling-method=devtools: реальна повільна мережа — перевірка CLS після fetch) · http://localhost:3998/ · Lighthouse 13.8.0 · mobile · 2026-12-11T11:21:50.871Z
+Performance: 100
+  First Contentful Paint: 0.7 s
+  Largest Contentful Paint: 0.7 s
+  Cumulative Layout Shift: 0
+  Total Blocking Time: 0 ms
+  Speed Index: 0.8 s
+Не пройдено:
+  - [document-latency-insight] Document request latency — Est savings of 2 KiB
