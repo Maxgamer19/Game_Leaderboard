@@ -69,10 +69,11 @@ jobs:
         env:
           HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
+          # Завдання 5: без hook деплой — помилка, а не тихий пропуск (зауваження до завдання 4);
+          # до мерджа це вже ловить крок CI «Конфіг стейджу задано».
           if [ -z "$HOOK" ]; then
-            echo "::warning::RENDER_DEPLOY_HOOK_URL не задано — образ опубліковано, деплой пропущено"
-            echo "skipped=true" >> "$GITHUB_OUTPUT"
-            exit 0
+            echo "::error::RENDER_DEPLOY_HOOK_URL не задано — образ опубліковано, але стейдж не оновлено"
+            exit 1
           fi
           img=$(printf '%s' "$IMAGE:$SHA" | jq -sRr @uri)
           status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "${HOOK}&imgURL=${img}")
@@ -80,7 +81,6 @@ jobs:
           case "$status" in 200|201|202) ;; *) exit 1 ;; esac
 
       - name: Очікування /version == SHA і smoke стейджу
-        if: steps.deploy.outputs.skipped != 'true'
         env:
           STAGING_URL: ${{ vars.STAGING_URL }}
         run: bash scripts/staging-check.sh "$STAGING_URL" "$SHA"

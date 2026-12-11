@@ -41,6 +41,21 @@ jobs:
         run: npm run test:smoke
       - name: Unit (без Docker)
         run: npm run test:unit
+      # Зауваження до завдання 4: перший CD після мерджа пропустив деплой — секрету hook ще не було.
+      # Тепер конфіг стейджу перевіряється на PR (quality — обов'язкова перевірка), тож без нього не змерджити.
+      - name: Конфіг стейджу задано до мерджа (секрет hook, змінна URL)
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          STAGING_URL: ${{ vars.STAGING_URL }}
+        run: |
+          missing=""
+          [ -n "$HOOK" ] || missing="$missing secret RENDER_DEPLOY_HOOK_URL"
+          [ -n "$STAGING_URL" ] || missing="$missing variable STAGING_URL"
+          if [ -n "$missing" ]; then
+            echo "::error::Не задано:${missing} (Settings → Secrets and variables → Actions) — CD після мерджа не задеплоїть"
+            exit 1
+          fi
+          echo "✓ RENDER_DEPLOY_HOOK_URL і STAGING_URL задано"
 
   commits:
     name: commits
