@@ -89,14 +89,27 @@ describe('старт контейнера: schema + seed до listen, data + ind
     const logger: Logger = { ...silentLogger, info: (obj) => lines.push(obj) };
     const background = startBackgroundMigrations(url, () => logger);
     await background.done;
-    expect(await indexState(sql, 'player_scores_rank_idx')).toBe('valid');
+    // Індекси рейтингу: завдання 4 + повний ключ і гравці без очок (завдання 5, docs/perf-task5.md)
+    for (const index of [
+      'player_scores_rank_idx',
+      'player_scores_rank_full_idx',
+      'players_created_idx',
+    ]) {
+      expect(await indexState(sql, index)).toBe('valid');
+    }
     expect(lines).toContainEqual(
-      expect.objectContaining({ applied: ['indexes/0001_player_scores_rank.sql'] }),
+      expect.objectContaining({
+        applied: [
+          'indexes/0001_player_scores_rank.sql',
+          'indexes/0002_player_scores_rank_full.sql',
+          'indexes/0003_players_created.sql',
+        ],
+      }),
     );
 
     // Повторний старт (рестарт/наступний деплой): нічого не застосовується
     const again = await run(sql, migrationsDir(), [...STARTUP_STEPS, 'seed', ...BACKGROUND_STEPS]);
-    expect(again).toEqual({ applied: [], skipped: 3, busy: [] });
+    expect(again).toEqual({ applied: [], skipped: 5, busy: [] });
   });
 
   it('збій фонового кроку логується й не кидає (сервіс працює далі)', async () => {
