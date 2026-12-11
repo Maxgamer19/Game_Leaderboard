@@ -100,7 +100,8 @@ export function handleSummary(data) {
   const rows = SCENARIOS.map((name) => {
     const d = data.metrics[`http_req_duration{name:${name}}`]?.values;
     const failed = data.metrics[`checks{name:${name}}`]?.values;
-    if (!d) return null;
+    // Вид запиту без жодного запиту (напр. MIX=read) — не показуємо
+    if (!d || !data.metrics[`http_reqs{name:${name}}`]?.values?.count) return null;
     const errors = failed ? (1 - failed.rate) * 100 : 0;
     return `${name.padEnd(13)} p50 ${d.med.toFixed(1).padStart(7)} ms  p95 ${d['p(95)'].toFixed(1).padStart(7)} ms  p99 ${d['p(99)'].toFixed(1).padStart(7)} ms  помилки ${errors.toFixed(2)}%`;
   }).filter(Boolean);

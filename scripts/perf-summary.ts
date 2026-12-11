@@ -50,8 +50,9 @@ function loadSummary(dir: string): string {
     const trends = runs
       .map((r) => metric(r, `http_req_duration{name:${name}}`))
       .filter((v): v is Record<string, number> => v !== undefined) as unknown as TrendValues[];
-    if (trends.length === 0) continue;
     const reqs = runs.map((r) => metric(r, `http_reqs{name:${name}}`)?.count ?? 0);
+    // Вид запиту, якого не було в суміші (MIX=read на стейджі), не показуємо
+    if (trends.length === 0 || reqs.every((n) => n === 0)) continue;
     const total = runs.map((r) => metric(r, 'http_reqs')?.count ?? 0);
     const share = median(reqs.map((n, i) => (n / (total[i] || 1)) * 100));
     const errors = runs.map((r) => (1 - (metric(r, `checks{name:${name}}`)?.rate ?? 1)) * 100);
